@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SECRET TALK — Private Chat</title>
+<style>
+:root{--bg:#09090f;--panel:#11111b;--panel2:#171724;--line:#29283a;--text:#f6f3ff;--muted:#9692aa;--purple:#9257f5;--pink:#dc4ca8;--green:#4ade80}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 Inter,system-ui,Segoe UI,sans-serif;height:100vh;overflow:hidden}
+button,input{font:inherit}button{cursor:pointer;color:inherit;border:0}.shell{height:100vh;max-width:1500px;margin:auto;padding:14px;display:grid;grid-template-columns:340px minmax(0,1fr);gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-height:0}.left{display:flex;flex-direction:column}.brandbar{height:70px;padding:0 17px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:850;letter-spacing:.4px}.logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--purple),var(--pink));display:grid;place-items:center;font-size:18px;box-shadow:0 6px 20px #9257f544}.iconbtn{width:35px;height:35px;border-radius:11px;background:#201b2c;color:#d9c8ff;font-size:17px}.search{padding:13px 14px}.search input{width:100%;background:#1a1925;border:1px solid #302d42;border-radius:11px;padding:11px 13px;color:white;outline:none}.tabs{display:flex;padding:0 13px 10px;gap:7px}.tabs button{flex:1;padding:8px;border-radius:9px;background:transparent;color:var(--muted);font-size:12px}.tabs button.active{background:#2a1d3d;color:#eadcff}.contactlist{overflow:auto;flex:1}.contact{display:flex;gap:11px;padding:13px 15px;cursor:pointer;border-top:1px solid #211f2d;align-items:center}.contact:hover,.contact.active{background:#20192d}.avatar{width:43px;height:43px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:800;background:linear-gradient(135deg,#48316f,#a64e9e)}.contact-info{min-width:0;flex:1}.contact-line{display:flex;justify-content:space-between;gap:6px}.contact strong{font-size:13px}.contact small{font-size:10px;color:var(--muted)}.preview{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:12px;margin-top:4px}.unread{background:var(--purple);color:white;border-radius:20px;min-width:19px;text-align:center;padding:2px 5px;font-size:10px}
+.chat{display:flex;flex-direction:column;position:relative}.chathead{height:70px;padding:0 19px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);background:#12121c}.chatperson{flex:1}.chatperson strong{font-size:14px}.chatperson small{display:block;color:var(--green);font-size:11px;margin-top:2px}.head-actions{display:flex;gap:8px}.back{display:none}.messages{flex:1;overflow:auto;padding:24px clamp(14px,5vw,70px);background:radial-gradient(ellipse at 50% 0%,#24143844,transparent 55%),#0d0d15;display:flex;flex-direction:column;gap:11px}.day{text-align:center;color:#9a91ae;font-size:10px;margin:2px auto 8px;background:#191724;border:1px solid #302a40;padding:5px 12px;border-radius:20px}.bubble{max-width:min(72%,520px);padding:10px 12px 7px;border-radius:14px;background:#211f2d;align-self:flex-start;box-shadow:0 3px 12px #0002;overflow-wrap:anywhere}.bubble.mine{align-self:flex-end;background:linear-gradient(135deg,#58358a,#653e8e);border-bottom-right-radius:4px}.bubble:not(.mine){border-bottom-left-radius:4px}.bubble p{margin:0;font-size:13px;line-height:1.5;white-space:pre-wrap}.meta{display:flex;justify-content:flex-end;gap:6px;color:#c4b7d6;font-size:9px;margin-top:4px}.ticks{color:#9ce7ff}.composer{padding:13px 17px;display:flex;align-items:center;gap:9px;background:#12121c;border-top:1px solid var(--line)}.composer input{flex:1;min-width:0;background:#1c1a28;border:1px solid #302d42;border-radius:13px;padding:13px 15px;color:white;outline:none}.send{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--purple),var(--pink));font-size:18px;font-weight:800}.welcome{margin:auto;text-align:center;max-width:360px;padding:25px}.welcome .logo{width:70px;height:70px;border-radius:23px;font-size:30px;margin:0 auto 18px}.welcome h2{margin:0 0 8px;font-size:23px}.welcome p{color:var(--muted);font-size:13px}.welcome .hint{margin-top:22px;font-size:11px;color:#817b95}.empty{text-align:center;color:var(--muted);padding:25px;font-size:12px}.notice{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#241b34;border:1px solid #5c3b7b;padding:10px 15px;border-radius:12px;display:none;z-index:5;box-shadow:0 8px 30px #0008}
+@media(max-width:700px){.shell{display:block;padding:0;height:100dvh}.panel{border:0;border-radius:0;height:100dvh}.left{width:100%;}.chat{display:none;width:100%;height:100dvh}.shell.chat-open .left{display:none}.shell.chat-open .chat{display:flex}.chathead{height:64px;padding:0 12px}.back{display:block}.messages{padding:18px 12px}.bubble{max-width:84%}.composer{padding:10px}.brandbar{height:65px}.contact{padding:12px 14px}}
+</style></head>
+<body>
+<div class="shell" id="shell">
+<aside class="panel left">
+ <header class="brandbar"><div class="brand"><div class="logo">✦</div> SECRET TALK</div><button class="iconbtn" title="New chat" onclick="showToast('Choose a person from your chats list to start messaging.')">＋</button></header>
+ <div class="search"><input id="search" placeholder="Search chats..." autocomplete="off"></div>
+ <div class="tabs"><button class="active" data-kind="all">All chats</button><button data-kind="unread">Unread</button></div>
+ <div class="contactlist" id="contacts"></div>
+</aside>
+<section class="panel chat" id="chat">
+ <div class="welcome" id="welcome"><div class="logo">✦</div><h2>Your private space.</h2><p>Pick a conversation and start talking. Your chats stay in this browser demo.</p><div class="hint">SECRET TALK · CONNECT WITHOUT THE NOISE</div></div>
+ <div id="activeChat" style="display:none;flex-direction:column;min-height:0;flex:1">
+  <header class="chathead"><button class="iconbtn back" onclick="closeChat()">‹</button><div class="avatar" id="chatAvatar">A</div><div class="chatperson"><strong id="chatName">Anonymous</strong><small>● Demo contact</small></div><div class="head-actions"><button class="iconbtn" onclick="showToast('Voice and video calls will be added with the live backend.')">⌕</button><button class="iconbtn" onclick="showToast('More chat settings coming soon.')">⋮</button></div></header>
+  <div class="messages" id="messages"><div class="day">TODAY</div></div>
+  <div class="composer"><button class="iconbtn" onclick="showToast('Attachment sharing will be added in a later version.')">＋</button><input id="messageInput" placeholder="Type a message..." maxlength="2000"><button class="send" id="send">➤</button></div>
+ </div>
+</section>
+</div><div class="notice" id="notice"></div>
+<script>
+const initial=[
+{id:"a",name:"Alex",symbol:"A",color:"linear-gradient(135deg,#593c91,#a64f9b)",unread:2,messages:[{mine:false,text:"Hey! Welcome to Secret Talk 👋",time:"9:40 PM"},{mine:true,text:"Thanks! This looks cool.",time:"9:41 PM"},{mine:false,text:"What are you up to today?",time:"9:42 PM"}]},
+{id:"m",name:"Moonlight",symbol:"☾",color:"linear-gradient(135deg,#244c70,#7656a5)",unread:0,messages:[{mine:false,text:"Sometimes a good conversation makes the whole day better.",time:"Yesterday"},{mine:true,text:"Absolutely 💜",time:"Yesterday"}]},
+{id:"s",name:"Sam",symbol:"S",color:"linear-gradient(135deg,#28665e,#65a68d)",unread:1,messages:[{mine:false,text:"Did you see the new update?",time:"Yesterday"}]},
+{id:"n",name:"Noor",symbol:"N",color:"linear-gradient(135deg,#8b4b36,#d18a56)",unread:0,messages:[{mine:true,text:"Talk soon!",time:"Monday"}]},
+{id:"r",name:"Random Friend",symbol:"✦",color:"linear-gradient(135deg,#4b477d,#7770bd)",unread:0,messages:[{mine:false,text:"Hope you're having a good day ✨",time:"Sunday"}]}
+];
+let chats=JSON.parse(localStorage.getItem("secret_talk_chats")||"null")||initial;
+let current=null,kind="all";
+const $=id=>document.getElementById(id);
+function persist(){localStorage.setItem("secret_talk_chats",JSON.stringify(chats))}
+function showToast(t){$("notice").textContent=t;$("notice").style.display="block";clearTimeout(window.nt);window.nt=setTimeout(()=>$("notice").style.display="none",2400)}
+function last(c){return c.messages[c.messages.length-1]}
+function renderContacts(){
+ let q=$("search").value.toLowerCase();
+ let list=chats.filter(c=>(c.name.toLowerCase().includes(q)||(last(c)?.text||"").toLowerCase().includes(q))&&(kind==="all"||c.unread>0));
+ $("contacts").innerHTML=list.length?list.map(c=>`<div class="contact ${current===c.id?'active':''}" onclick="openChat('${c.id}')"><div class="avatar" style="background:${c.color}">${c.symbol}</div><div class="contact-info"><div class="contact-line"><strong>${esc(c.name)}</strong><small>${esc(last(c)?.time||"")}</small></div><div class="contact-line"><div class="preview">${last(c)?.mine?'You: ':''}${esc(last(c)?.text||"No messages yet")}</div>${c.unread?`<span class="unread">${c.unread}</span>`:""}</div></div></div>`).join(""):'<div class="empty">No chats found.</div>';
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function openChat(id){current=id;let c=chats.find(x=>x.id===id);if(!c)return;c.unread=0;persist();$("welcome").style.display="none";$("activeChat").style.display="flex";$("chatAvatar").textContent=c.symbol;$("chatAvatar").style.background=c.color;$("chatName").textContent=c.name;$("shell").classList.add("chat-open");renderMessages();renderContacts();$("messageInput").focus()}
+function closeChat(){$("shell").classList.remove("chat-open")}
+function renderMessages(){let c=chats.find(x=>x.id===current);if(!c)return;$("messages").innerHTML='<div class="day">TODAY</div>'+c.messages.map(m=>`<div class="bubble ${m.mine?'mine':''}"><p>${esc(m.text)}</p><div class="meta">${esc(m.time)} ${m.mine?'<span class="ticks">✓✓</span>':''}</div></div>`).join("");$("messages").scrollTop=$("messages").scrollHeight}
+function sendMessage(){let input=$("messageInput"),text=input.value.trim();if(!text||!current)return;let c=chats.find(x=>x.id===current);let now=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});c.messages.push({mine:true,text,time:now});input.value="";persist();renderMessages();renderContacts()}
+$("send").onclick=sendMessage;$("messageInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage()}});
+$("search").addEventListener("input",renderContacts);
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{kind=b.dataset.kind;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));renderContacts()});
+renderContacts();
+</script></body></html>
