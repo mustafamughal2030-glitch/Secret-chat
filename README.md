@@ -1,25 +1,19 @@
-# SECRET TALK — Friend invite-code chat
+# SECRET TALK — No Supabase version
 
-This version adds a 6-digit room code and live browser-to-browser messaging through Supabase Realtime Broadcast. It preserves the original interface.
+## What changed
+- Removed Supabase completely (no Supabase SDK, URL, key, or setup fields).
+- First screen asks for a display name and offers **Create Chat** / **Join Chat**.
+- Create Chat generates a 6-digit code.
+- Your friend enters that code in Join Chat.
+- Messages are sent live peer-to-peer using WebRTC through PeerJS.
 
-## Important: one-time online setup
+## Run
+Open `index.html` in a modern browser, or publish the folder using GitHub Pages. Both devices need internet access.
 
-A code by itself cannot connect two devices without a shared online realtime server. This project uses Supabase (free tier is sufficient for testing).
+## Important limitations
+- The app uses the public PeerJS signaling service to help the two browsers establish a WebRTC connection. There is no Supabase and no database/server owned by you in this version.
+- Both users must be online at the same time. Messages are not stored for offline delivery and chat history is not persisted.
+- The 6-digit code is a room identifier, not strong authentication. Anyone who obtains it may attempt to join. Use a fresh code for each chat and do not share it publicly.
+- WebRTC encrypts data in transit, but this simple starter app has not implemented a separately audited end-to-end encryption identity/key verification system. Do not treat it as a production-grade private messenger.
+- The free public signaling service is not guaranteed to be always available. For a production app, host your own signaling service and add robust room authorization, rate limits, and verified E2EE.
 
-1. Create a project at https://supabase.com/.
-2. In the project dashboard, open **Project Settings → API** (or API Keys). Copy the **Project URL** and the **anon/public** or **publishable** key. Never use a `service_role` or secret key in the browser.
-3. In Supabase, open **Project Settings → Realtime** and make sure Realtime is enabled. Public Broadcast channels must be allowed for this simple invite-code demo.
-4. Publish this folder with GitHub Pages, or open `index.html` locally for testing.
-5. On both your device and your friend's device, open the same website, click **Connect with a friend**, enter the same Project URL and public key, then save settings.
-6. You click **Create my code** and send the 6-digit code to your friend. Your friend enters it and clicks **Join room**.
-
-## Current limits — please read
-
-- Messages are live only while both people are connected to the room. This starter version does not store messages on a server for offline delivery; each browser stores its own local chat history.
-- The room code is a shared secret, not a user account or strong authentication. Anyone who gets the code may join. Do not share sensitive information.
-- This is **not end-to-end encrypted**. Do not describe it as E2EE or use it for highly private conversations.
-- For a production WhatsApp-like app, add authenticated accounts, database-backed message history, strict authorization/RLS, abuse controls, and a reviewed E2EE protocol.
-
-## Run locally
-
-Open `index.html` in a modern browser. Internet access is required for the Supabase JavaScript library and Realtime connection.

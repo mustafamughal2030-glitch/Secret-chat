@@ -1,134 +1,54 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SECRET TALK — Private Chat</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SECRET TALK — Private Room Chat</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
-:root{--bg:#09090f;--panel:#11111b;--panel2:#171724;--line:#29283a;--text:#f6f3ff;--muted:#9692aa;--purple:#9257f5;--pink:#dc4ca8;--green:#4ade80}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 Inter,system-ui,Segoe UI,sans-serif;height:100vh;overflow:hidden}
-button,input{font:inherit}button{cursor:pointer;color:inherit;border:0}.shell{height:100vh;max-width:1500px;margin:auto;padding:14px;display:grid;grid-template-columns:340px minmax(0,1fr);gap:12px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-height:0}.left{display:flex;flex-direction:column}.brandbar{height:70px;padding:0 17px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:850;letter-spacing:.4px}.logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--purple),var(--pink));display:grid;place-items:center;font-size:18px;box-shadow:0 6px 20px #9257f544}.iconbtn{width:35px;height:35px;border-radius:11px;background:#201b2c;color:#d9c8ff;font-size:17px}.search{padding:13px 14px}.search input{width:100%;background:#1a1925;border:1px solid #302d42;border-radius:11px;padding:11px 13px;color:white;outline:none}.tabs{display:flex;padding:0 13px 10px;gap:7px}.tabs button{flex:1;padding:8px;border-radius:9px;background:transparent;color:var(--muted);font-size:12px}.tabs button.active{background:#2a1d3d;color:#eadcff}.contactlist{overflow:auto;flex:1}.contact{display:flex;gap:11px;padding:13px 15px;cursor:pointer;border-top:1px solid #211f2d;align-items:center}.contact:hover,.contact.active{background:#20192d}.avatar{width:43px;height:43px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:800;background:linear-gradient(135deg,#48316f,#a64e9e)}.contact-info{min-width:0;flex:1}.contact-line{display:flex;justify-content:space-between;gap:6px}.contact strong{font-size:13px}.contact small{font-size:10px;color:var(--muted)}.preview{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:12px;margin-top:4px}.unread{background:var(--purple);color:white;border-radius:20px;min-width:19px;text-align:center;padding:2px 5px;font-size:10px}
-.chat{display:flex;flex-direction:column;position:relative}.chathead{height:70px;padding:0 19px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);background:#12121c}.chatperson{flex:1}.chatperson strong{font-size:14px}.chatperson small{display:block;color:var(--green);font-size:11px;margin-top:2px}.head-actions{display:flex;gap:8px}.back{display:none}.messages{flex:1;overflow:auto;padding:24px clamp(14px,5vw,70px);background:radial-gradient(ellipse at 50% 0%,#24143844,transparent 55%),#0d0d15;display:flex;flex-direction:column;gap:11px}.day{text-align:center;color:#9a91ae;font-size:10px;margin:2px auto 8px;background:#191724;border:1px solid #302a40;padding:5px 12px;border-radius:20px}.bubble{max-width:min(72%,520px);padding:10px 12px 7px;border-radius:14px;background:#211f2d;align-self:flex-start;box-shadow:0 3px 12px #0002;overflow-wrap:anywhere}.bubble.mine{align-self:flex-end;background:linear-gradient(135deg,#58358a,#653e8e);border-bottom-right-radius:4px}.bubble:not(.mine){border-bottom-left-radius:4px}.bubble p{margin:0;font-size:13px;line-height:1.5;white-space:pre-wrap}.meta{display:flex;justify-content:flex-end;gap:6px;color:#c4b7d6;font-size:9px;margin-top:4px}.ticks{color:#9ce7ff}.composer{padding:13px 17px;display:flex;align-items:center;gap:9px;background:#12121c;border-top:1px solid var(--line)}.composer input{flex:1;min-width:0;background:#1c1a28;border:1px solid #302d42;border-radius:13px;padding:13px 15px;color:white;outline:none}.send{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--purple),var(--pink));font-size:18px;font-weight:800}.welcome{margin:auto;text-align:center;max-width:360px;padding:25px}.welcome .logo{width:70px;height:70px;border-radius:23px;font-size:30px;margin:0 auto 18px}.welcome h2{margin:0 0 8px;font-size:23px}.welcome p{color:var(--muted);font-size:13px}.welcome .hint{margin-top:22px;font-size:11px;color:#817b95}.empty{text-align:center;color:var(--muted);padding:25px;font-size:12px}.connectbar{padding:12px 14px;border-bottom:1px solid var(--line);display:grid;gap:8px}.connectbar button,.modal button{border-radius:10px;padding:10px 12px;background:linear-gradient(135deg,var(--purple),var(--pink));font-weight:700}.connectbar .secondary,.modal .secondary{background:#282438;border:1px solid #403750}.connect-status{font-size:11px;color:var(--muted)}.modal-backdrop{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}.modal{width:min(440px,100%);background:#141320;border:1px solid #393249;border-radius:18px;padding:20px;box-shadow:0 20px 70px #0009}.modal h2{margin:0 0 7px}.modal p{color:var(--muted);font-size:12px}.modal label{display:block;margin:12px 0 5px;color:#c9c2d7;font-size:12px}.modal input{width:100%;background:#1c1a28;border:1px solid #393249;border-radius:10px;padding:11px;color:white;outline:none}.modal-actions{display:flex;gap:8px;margin-top:15px}.modal-actions button{flex:1}.invite-code{font-size:25px;letter-spacing:5px;font-weight:900;text-align:center;padding:12px;border:1px dashed #7854a8;border-radius:12px;margin:12px 0;color:#e8d8ff}.notice{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#241b34;border:1px solid #5c3b7b;padding:10px 15px;border-radius:12px;display:none;z-index:5;box-shadow:0 8px 30px #0008}
-@media(max-width:700px){.shell{display:block;padding:0;height:100dvh}.panel{border:0;border-radius:0;height:100dvh}.left{width:100%;}.chat{display:none;width:100%;height:100dvh}.shell.chat-open .left{display:none}.shell.chat-open .chat{display:flex}.chathead{height:64px;padding:0 12px}.back{display:block}.messages{padding:18px 12px}.bubble{max-width:84%}.composer{padding:10px}.brandbar{height:65px}.contact{padding:12px 14px}}
+:root{--bg:#0b0a12;--panel:#14121e;--panel2:#1d192b;--line:#30283f;--purple:#9861e8;--pink:#d65ca9;--muted:#a49bb5;--text:#f7f3ff;--green:#5be0ad}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#39204e 0,transparent 48%),var(--bg);color:var(--text);font:15px Inter,system-ui,Arial;min-height:100vh;display:grid;place-items:center;padding:18px}
+button,input{font:inherit}button{border:0;cursor:pointer;color:white;font-weight:700}.app{width:min(100%,520px);min-height:620px;background:var(--panel);border:1px solid var(--line);border-radius:25px;box-shadow:0 25px 90px #0008;overflow:hidden;display:flex;flex-direction:column}
+header{padding:24px 26px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:13px}.logo{width:43px;height:43px;border-radius:14px;background:linear-gradient(135deg,var(--purple),var(--pink));display:grid;place-items:center;font-size:22px}.brand{font-weight:900;letter-spacing:2px}.tag{color:var(--muted);font-size:11px;margin-top:3px}
+main{padding:30px;flex:1}.intro{text-align:center;margin:10px 0 27px}.intro h1{font-size:28px;margin:0 0 9px}.intro p{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
+label{display:block;font-size:12px;color:#d8cfe7;margin:17px 0 7px}input{width:100%;padding:14px 15px;border:1px solid #3a314a;background:#0f0d17;border-radius:12px;color:white;outline:none}input:focus{border-color:var(--purple);box-shadow:0 0 0 3px #9861e822}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:20px}.btn{padding:14px;border-radius:12px;background:linear-gradient(135deg,var(--purple),var(--pink));}.btn.secondary{background:#282236;border:1px solid #403750}.hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:22px;text-align:center}
+#room{display:none;flex:1;min-height:0;flex-direction:column} .roomtop{padding:17px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}.roomtitle{font-weight:800}.status{font-size:11px;color:var(--green);margin-top:4px}.code{font-size:17px;letter-spacing:3px;color:#e4d1ff;font-weight:900}
+.messages{padding:20px;flex:1;min-height:280px;max-height:430px;overflow:auto;display:flex;flex-direction:column;gap:10px;background:radial-gradient(ellipse at top,#24163355,transparent 65%)}
+.bubble{max-width:82%;padding:11px 13px;border-radius:14px;background:#292437;align-self:flex-start;overflow-wrap:anywhere;line-height:1.45;font-size:14px}.bubble.mine{align-self:flex-end;background:linear-gradient(135deg,#6943a3,#8b4c9b);border-bottom-right-radius:4px}.bubble small{display:block;text-align:right;font-size:9px;color:#e0d3ec;margin-top:5px}
+.composer{padding:14px;display:flex;gap:9px;border-top:1px solid var(--line)}.composer input{flex:1;min-width:0}.send{width:50px;border-radius:12px;background:linear-gradient(135deg,var(--purple),var(--pink));font-size:19px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#2a2039;border:1px solid #5d4279;padding:11px 16px;border-radius:12px;display:none;max-width:90%;font-size:13px;z-index:4}
+#copyBtn{padding:8px 11px;border-radius:9px;background:#2b2339;font-size:11px}
+@media(max-width:520px){body{padding:0}.app{min-height:100dvh;border:0;border-radius:0;width:100%}main{padding:25px 21px}.messages{max-height:none}}
 </style></head>
-<body>
-<div class="shell" id="shell">
-<aside class="panel left">
- <header class="brandbar"><div class="brand"><div class="logo">✦</div> SECRET TALK</div><button class="iconbtn" title="New chat" onclick="showToast('Choose a person from your chats list to start messaging.')">＋</button></header>
- <div class="connectbar"><button onclick="openConnect()">＋ Connect with a friend</button><div class="connect-status" id="connectionStatus">Not connected · Set up live chat to use invite codes</div></div>
- <div class="search"><input id="search" placeholder="Search chats..." autocomplete="off"></div>
- <div class="tabs"><button class="active" data-kind="all">All chats</button><button data-kind="unread">Unread</button></div>
- <div class="contactlist" id="contacts"></div>
-</aside>
-<section class="panel chat" id="chat">
- <div class="welcome" id="welcome"><div class="logo">✦</div><h2>Your private space.</h2><p>Pick a conversation and start talking. Your chats stay in this browser demo.</p><div class="hint">SECRET TALK · CONNECT WITHOUT THE NOISE</div></div>
- <div id="activeChat" style="display:none;flex-direction:column;min-height:0;flex:1">
-  <header class="chathead"><button class="iconbtn back" onclick="closeChat()">‹</button><div class="avatar" id="chatAvatar">A</div><div class="chatperson"><strong id="chatName">Anonymous</strong><small>● Demo contact</small></div><div class="head-actions"><button class="iconbtn" onclick="showToast('Voice and video calls will be added with the live backend.')">⌕</button><button class="iconbtn" onclick="showToast('More chat settings coming soon.')">⋮</button></div></header>
-  <div class="messages" id="messages"><div class="day">TODAY</div></div>
-  <div class="composer"><button class="iconbtn" onclick="showToast('Attachment sharing will be added in a later version.')">＋</button><input id="messageInput" placeholder="Type a message..." maxlength="2000"><button class="send" id="send">➤</button></div>
- </div>
+<body><div class="app">
+<header><div class="logo">✦</div><div><div class="brand">SECRET TALK</div><div class="tag">A private space for two</div></div></header>
+<main id="start">
+ <div class="intro"><h1>Chat privately. Simply.</h1><p>Enter your name, create a 6-digit room code, or join a friend's room.</p></div>
+ <label for="name">Your name</label><input id="name" maxlength="30" placeholder="Enter your name" autocomplete="name">
+ <div class="actions"><button class="btn" id="create">Create Chat</button><button class="btn secondary" id="showJoin">Join Chat</button></div>
+ <div id="joinArea" style="display:none"><label for="joinCode">Friend's 6-digit code</label><input id="joinCode" inputmode="numeric" maxlength="6" placeholder="000000"><button class="btn" id="join" style="width:100%;margin-top:12px">Join Room</button></div>
+ <div class="hint">Both people must stay online while chatting. Share your 6-digit code only with the person you want to connect with.</div>
+</main>
+<section id="room">
+ <div class="roomtop"><div><div class="roomtitle" id="roomName">Private chat</div><div class="status" id="status">Connecting…</div></div><div style="text-align:right"><div class="code" id="roomCode"></div><button id="copyBtn">Copy code</button></div></div>
+ <div class="messages" id="messages"><div class="bubble">Your private chat is ready. Say hello! 👋</div></div>
+ <div class="composer"><input id="message" maxlength="2000" placeholder="Write a message…"><button class="send" id="send">➤</button></div>
 </section>
-</div><div class="notice" id="notice"></div>
-<div class="modal-backdrop" id="connectModal"><div class="modal"><h2>Connect to a friend</h2><p>Both people need the same SECRET TALK website and the same Supabase project settings. Create a room code or enter the code your friend shared.</p>
-<label>Your display name</label><input id="displayName" maxlength="30" placeholder="e.g. Mustafa">
-<label>Friend's 6-digit invite code</label><input id="joinCode" inputmode="numeric" maxlength="6" placeholder="Enter code to join">
-<div class="modal-actions"><button class="secondary" onclick="createRoom()">Create my code</button><button onclick="joinRoom()">Join room</button></div>
-<div id="createdInvite" style="display:none"><p>Your invite code — send this to your friend:</p><div class="invite-code" id="inviteCodeText"></div><button class="secondary" style="width:100%" onclick="copyInvite()">Copy invite code</button></div>
-<hr style="border:0;border-top:1px solid #393249;margin:18px 0">
-<p><b>First-time setup:</b> add your Supabase Project URL and anon/publishable key below. Use the same values on both devices.</p>
-<label>Supabase Project URL</label><input id="supabaseUrl" placeholder="https://your-project.supabase.co">
-<label>Supabase anon / publishable key</label><input id="supabaseKey" placeholder="sb_publishable_... or anon key">
-<div class="modal-actions"><button class="secondary" onclick="saveSupabaseConfig()">Save connection settings</button><button class="secondary" onclick="closeConnect()">Close</button></div>
-</div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</div><div class="toast" id="toast"></div>
 <script>
-const initial=[
-{id:"a",name:"Alex",symbol:"A",color:"linear-gradient(135deg,#593c91,#a64f9b)",unread:2,messages:[{mine:false,text:"Hey! Welcome to Secret Talk 👋",time:"9:40 PM"},{mine:true,text:"Thanks! This looks cool.",time:"9:41 PM"},{mine:false,text:"What are you up to today?",time:"9:42 PM"}]},
-{id:"m",name:"Moonlight",symbol:"☾",color:"linear-gradient(135deg,#244c70,#7656a5)",unread:0,messages:[{mine:false,text:"Sometimes a good conversation makes the whole day better.",time:"Yesterday"},{mine:true,text:"Absolutely 💜",time:"Yesterday"}]},
-{id:"s",name:"Sam",symbol:"S",color:"linear-gradient(135deg,#28665e,#65a68d)",unread:1,messages:[{mine:false,text:"Did you see the new update?",time:"Yesterday"}]},
-{id:"n",name:"Noor",symbol:"N",color:"linear-gradient(135deg,#8b4b36,#d18a56)",unread:0,messages:[{mine:true,text:"Talk soon!",time:"Monday"}]},
-{id:"r",name:"Random Friend",symbol:"✦",color:"linear-gradient(135deg,#4b477d,#7770bd)",unread:0,messages:[{mine:false,text:"Hope you're having a good day ✨",time:"Sunday"}]}
-];
-let chats=JSON.parse(localStorage.getItem("secret_talk_chats")||"null")||initial;
-let current=null,kind="all";
-const $=id=>document.getElementById(id);
-function persist(){localStorage.setItem("secret_talk_chats",JSON.stringify(chats))}
-function showToast(t){$("notice").textContent=t;$("notice").style.display="block";clearTimeout(window.nt);window.nt=setTimeout(()=>$("notice").style.display="none",2400)}
-function last(c){return c.messages[c.messages.length-1]}
-function renderContacts(){
- let q=$("search").value.toLowerCase();
- let list=chats.filter(c=>(c.name.toLowerCase().includes(q)||(last(c)?.text||"").toLowerCase().includes(q))&&(kind==="all"||c.unread>0));
- $("contacts").innerHTML=list.length?list.map(c=>`<div class="contact ${current===c.id?'active':''}" onclick="openChat('${c.id}')"><div class="avatar" style="background:${c.color}">${c.symbol}</div><div class="contact-info"><div class="contact-line"><strong>${esc(c.name)}</strong><small>${esc(last(c)?.time||"")}</small></div><div class="contact-line"><div class="preview">${last(c)?.mine?'You: ':''}${esc(last(c)?.text||"No messages yet")}</div>${c.unread?`<span class="unread">${c.unread}</span>`:""}</div></div></div>`).join(""):'<div class="empty">No chats found.</div>';
-}
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function openChat(id){current=id;let c=chats.find(x=>x.id===id);if(!c)return;c.unread=0;persist();$("welcome").style.display="none";$("activeChat").style.display="flex";$("chatAvatar").textContent=c.symbol;$("chatAvatar").style.background=c.color;$("chatName").textContent=c.name;$("shell").classList.add("chat-open");renderMessages();renderContacts();$("messageInput").focus()}
-function closeChat(){$("shell").classList.remove("chat-open")}
-function renderMessages(){let c=chats.find(x=>x.id===current);if(!c)return;$("messages").innerHTML='<div class="day">TODAY</div>'+c.messages.map(m=>`<div class="bubble ${m.mine?'mine':''}"><p>${esc(m.text)}</p><div class="meta">${esc(m.time)} ${m.mine?'<span class="ticks">✓✓</span>':''}</div></div>`).join("");$("messages").scrollTop=$("messages").scrollHeight}
-function sendMessage(){let input=$("messageInput"),text=input.value.trim();if(!text||!current)return;let c=chats.find(x=>x.id===current);let now=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});c.messages.push({mine:true,text,time:now});input.value="";persist();renderMessages();renderContacts()}
-$("send").onclick=sendMessage;$("messageInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage()}});
-$("search").addEventListener("input",renderContacts);
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{kind=b.dataset.kind;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));renderContacts()});
-
-// Live room chat: Supabase Realtime Broadcast. Messages are delivered to users
-// currently in the same room; this demo keeps chat history locally per browser.
-let supabaseClient=null, liveChannel=null, activeRoomCode='', myDisplayName=localStorage.getItem('st_display_name')||'Friend';
-function openConnect(){ $('connectModal').style.display='flex'; $('displayName').value=myDisplayName; $('supabaseUrl').value=localStorage.getItem('st_sb_url')||''; $('supabaseKey').value=localStorage.getItem('st_sb_key')||''; }
-function closeConnect(){ $('connectModal').style.display='none'; }
-function saveSupabaseConfig(){
- const url=$('supabaseUrl').value.trim(), key=$('supabaseKey').value.trim();
- if(!/^https:\/\//.test(url)||!key){showToast('Please enter a valid Supabase URL and key.');return;}
- localStorage.setItem('st_sb_url',url);localStorage.setItem('st_sb_key',key);
- myDisplayName=$('displayName').value.trim()||'Friend';localStorage.setItem('st_display_name',myDisplayName);
- try{supabaseClient=window.supabase.createClient(url,key);$('connectionStatus').textContent='Connection settings saved · Ready to connect';showToast('Settings saved on this device.');}
- catch(e){showToast('Could not initialize Supabase. Check your settings.');}
-}
-function ensureClient(){
- if(!supabaseClient){const url=localStorage.getItem('st_sb_url'),key=localStorage.getItem('st_sb_key');
-  if(!url||!key){openConnect();showToast('Add Supabase settings first.');return false;}
-  try{supabaseClient=window.supabase.createClient(url,key);}catch(e){showToast('Supabase settings are invalid.');return false;}}
- myDisplayName=$('displayName').value.trim()||localStorage.getItem('st_display_name')||'Friend';localStorage.setItem('st_display_name',myDisplayName);return true;
-}
-function makeCode(){return String(Math.floor(100000+Math.random()*900000));}
-async function attachRoom(code){
- if(!ensureClient())return;
- if(liveChannel){await supabaseClient.removeChannel(liveChannel);liveChannel=null;}
- activeRoomCode=code;
- liveChannel=supabaseClient.channel('secret-talk-'+code,{config:{broadcast:{self:false}}});
- liveChannel.on('broadcast',{event:'chat-message'},({payload})=>{
-  if(!payload||payload.sender===myDisplayName)return;
-  const message={mine:false,text:String(payload.text||''),time:payload.time||new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
-  addRemoteMessage(payload.sender,message);
- }).subscribe(status=>{
-  if(status==='SUBSCRIBED'){$('connectionStatus').textContent='● Live room connected · Code '+code;showToast('You are connected to room '+code);}
-  else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){$('connectionStatus').textContent='Connection problem · Check Supabase settings';showToast('Could not connect. Check project Realtime settings and internet.');}
- });
-}
-function addRemoteMessage(sender,m){
- let c=chats.find(x=>x.id==='room-'+activeRoomCode);
- if(!c){c={id:'room-'+activeRoomCode,name:sender,symbol:'✦',color:'linear-gradient(135deg,#593c91,#a64f9b)',unread:0,messages:[]};chats.unshift(c);}
- c.messages.push(m);persist();if(current===c.id)renderMessages();renderContacts();
-}
-async function createRoom(){
- if(!ensureClient())return;const code=makeCode();$('inviteCodeText').textContent=code;$('createdInvite').style.display='block';$('joinCode').value=code;await attachRoom(code);openRoomInList(code,'My private room');
-}
-async function joinRoom(){
- if(!ensureClient())return;const code=$('joinCode').value.trim();if(!/^\d{6}$/.test(code)){showToast('Enter a valid 6-digit invite code.');return;}
- await attachRoom(code);openRoomInList(code,'Friend room');closeConnect();
-}
-function openRoomInList(code,label){let id='room-'+code;let c=chats.find(x=>x.id===id);if(!c){c={id,name:label+' · '+code,symbol:'✦',color:'linear-gradient(135deg,#593c91,#a64f9b)',unread:0,messages:[]};chats.unshift(c);persist();}openChat(id);}
-function copyInvite(){const code=$('inviteCodeText').textContent;if(navigator.clipboard?.writeText){navigator.clipboard.writeText(code).then(()=>showToast('Invite code copied.')).catch(()=>showToast('Your invite code is '+code));}else showToast('Your invite code is '+code);}
-const originalSendMessage=sendMessage;
-sendMessage=async function(){
- const input=$('messageInput'),text=input.value.trim();if(!text||!current)return;
- const c=chats.find(x=>x.id===current);if(!c)return;
- const now=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
- c.messages.push({mine:true,text,time:now});input.value='';persist();renderMessages();renderContacts();
- if(c.id.startsWith('room-')&&liveChannel&&activeRoomCode===c.id.slice(5)){
-  const {error}=await liveChannel.send({type:'broadcast',event:'chat-message',payload:{sender:myDisplayName,text,time:now}});
-  if(error)showToast('Message could not be sent. Check your connection.');
- }else if(c.id.startsWith('room-'))showToast('Room is not connected. Rejoin using its code.');
-};
-// Restore previously saved connection settings on this device.
-if(localStorage.getItem('st_sb_url')&&localStorage.getItem('st_sb_key')){try{supabaseClient=window.supabase.createClient(localStorage.getItem('st_sb_url'),localStorage.getItem('st_sb_key'));$('connectionStatus').textContent='Settings saved · Connect with a friend';}catch(e){}}
-renderContacts();
+const $=id=>document.getElementById(id);let peer=null,conn=null,roomCode='',myName='',isHost=false;
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('toast').style.display='none',2600)}
+function code6(){return String(Math.floor(100000+Math.random()*900000))}
+function showRoom(code,other){$('start').style.display='none';$('room').style.display='flex';$('roomCode').textContent=code;$('roomName').textContent=other||'Private chat'}
+function addMessage(text,mine,name){let b=document.createElement('div');b.className='bubble'+(mine?' mine':'');b.textContent=(mine?'You':name||'Friend')+': '+text;let t=document.createElement('small');t.textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});b.appendChild(t);$('messages').appendChild(b);$('messages').scrollTop=$('messages').scrollHeight}
+function setConnected(){ $('status').textContent='● Connected · Live chat active';$('status').style.color='var(--green)';}
+function handleConnection(c){if(conn&&conn.open){c.close();return}conn=c;c.on('open',()=>{setConnected();conn.send({type:'hello',name:myName})});c.on('data',d=>{if(!d)return;if(d.type==='hello'){$('roomName').textContent=d.name||'Friend';return}if(d.type==='message')addMessage(String(d.text||''),false,d.name)});c.on('close',()=>{$('status').textContent='Friend disconnected';$('status').style.color='#ffbd70'});c.on('error',()=>toast('Connection interrupted.'))}
+function startPeer(id){return new Promise((resolve,reject)=>{peer=new Peer(id,{debug:1});peer.on('open',resolve);peer.on('connection',handleConnection);peer.on('error',e=>reject(e));})}
+$('showJoin').onclick=()=>{$('joinArea').style.display='block';$('joinCode').focus()};
+$('create').onclick=async()=>{myName=$('name').value.trim();if(!myName){toast('Please enter your name first.');return}roomCode=code6();isHost=true;$('create').disabled=true;try{await startPeer('secret-talk-'+roomCode);showRoom(roomCode,'Waiting for your friend…');$('status').textContent='Waiting for friend to join…';}catch(e){$('create').disabled=false;toast(e.type==='unavailable-id'?'Code collision. Please try Create Chat again.':'Could not start room. Check your internet and try again.');if(peer){peer.destroy();peer=null}}};
+$('join').onclick=async()=>{myName=$('name').value.trim();roomCode=$('joinCode').value.trim();if(!myName){toast('Please enter your name first.');return}if(!/^\\d{6}$/.test(roomCode)){toast('Enter a valid 6-digit code.');return}$('join').disabled=true;try{await startPeer();showRoom(roomCode,'Connecting to friend…');conn=peer.connect('secret-talk-'+roomCode,{reliable:true});handleConnection(conn);conn.on('open',()=>{setConnected();conn.send({type:'hello',name:myName})});setTimeout(()=>{if(!conn||!conn.open){$('status').textContent='Could not connect — check the code and try again';$('status').style.color='#ffbd70'}},9000)}catch(e){toast('Could not connect. Check the code and internet connection.');$('join').disabled=false;if(peer){peer.destroy();peer=null}}};
+function send(){let v=$('message').value.trim();if(!v)return;if(!conn||!conn.open){toast('Your friend is not connected yet.');return}conn.send({type:'message',text:v,name:myName});addMessage(v,true,myName);$('message').value=''}
+$('send').onclick=send;$('message').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+$('copyBtn').onclick=()=>navigator.clipboard?.writeText(roomCode).then(()=>toast('Room code copied!')).catch(()=>toast('Your code is '+roomCode));
+window.addEventListener('beforeunload',()=>{if(peer)peer.destroy()});
 </script></body></html>
