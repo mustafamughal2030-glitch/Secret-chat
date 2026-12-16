@@ -1,25 +1,25 @@
-# SECRET TALK — Chat App
+# SECRET TALK — Friend invite-code chat
 
-A responsive, WhatsApp-inspired chat interface demo built with HTML, CSS, and vanilla JavaScript.
+This version adds a 6-digit room code and live browser-to-browser messaging through Supabase Realtime Broadcast. It preserves the original interface.
+
+## Important: one-time online setup
+
+A code by itself cannot connect two devices without a shared online realtime server. This project uses Supabase (free tier is sufficient for testing).
+
+1. Create a project at https://supabase.com/.
+2. In the project dashboard, open **Project Settings → API** (or API Keys). Copy the **Project URL** and the **anon/public** or **publishable** key. Never use a `service_role` or secret key in the browser.
+3. In Supabase, open **Project Settings → Realtime** and make sure Realtime is enabled. Public Broadcast channels must be allowed for this simple invite-code demo.
+4. Publish this folder with GitHub Pages, or open `index.html` locally for testing.
+5. On both your device and your friend's device, open the same website, click **Connect with a friend**, enter the same Project URL and public key, then save settings.
+6. You click **Create my code** and send the 6-digit code to your friend. Your friend enters it and clicks **Join room**.
+
+## Current limits — please read
+
+- Messages are live only while both people are connected to the room. This starter version does not store messages on a server for offline delivery; each browser stores its own local chat history.
+- The room code is a shared secret, not a user account or strong authentication. Anyone who gets the code may join. Do not share sensitive information.
+- This is **not end-to-end encrypted**. Do not describe it as E2EE or use it for highly private conversations.
+- For a production WhatsApp-like app, add authenticated accounts, database-backed message history, strict authorization/RLS, abuse controls, and a reviewed E2EE protocol.
 
 ## Run locally
-1. Download or clone this repository.
-2. Open `index.html` in a modern browser.
 
-## Publish with GitHub Pages
-1. Create a new GitHub repository.
-2. Upload `index.html` and this `README.md` (or upload the ZIP contents).
-3. Open **Settings → Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**.
-5. Select the `main` branch and `/ (root)`, then save.
-6. Wait for GitHub Pages to publish the site.
-
-## Current demo limitations
-- Sample contacts and messages are included.
-- Messages are stored locally in the current browser using `localStorage`.
-- This is not yet a real multi-user messaging service.
-- There is no server, account system, database sync, or end-to-end encryption yet.
-- Do not use this demo to send sensitive or private information.
-
-## Next development stage
-Connect a backend (for example, Supabase) for authentication, database storage, realtime messaging, access controls, and moderation. Add a reviewed end-to-end encryption design before claiming chats are E2EE.
+Open `index.html` in a modern browser. Internet access is required for the Supabase JavaScript library and Realtime connection.
