@@ -1,18 +1,33 @@
-# SECRET TALK — Admin-only build
+# SECRET TALK — No Supabase version
 
-## How to use
-1. Extract the ZIP.
-2. Open `secret-talk-no-supabase/index.html` in a modern browser, or host the folder on a static HTTPS website.
-3. Admin enters a display name (optional), enters the admin password `Mughal..`, unlocks Admin, then selects **Create Chat**.
-4. Share the generated six-digit room code with the friend.
-5. Friend enters their name and the six-digit code, then selects **Join Live Chat**.
+## What changed
+- Removed Supabase completely (no Supabase SDK, URL, key, or setup fields).
+- First screen asks for a display name and offers **Create Chat** / **Join Chat**.
+- Create Chat generates a 6-digit code.
+- Your friend enters that code in Join Chat.
+- Messages are sent live peer-to-peer using WebRTC through PeerJS.
 
-## Chat history
-Messages are saved in browser `localStorage` on each participant's own device, per room code. The most recent 500 messages are retained on that device and reappear when the same browser joins that room again. This is local-only storage: it does not synchronize history between devices, and clearing browser site data deletes that local history.
+## Run
+Open `index.html` in a modern browser, or publish the folder using GitHub Pages. Both devices need internet access.
 
-## Technical and security notes
-- Supabase is not included.
-- PeerJS is used for peer discovery/signaling; an internet connection is required.
-- Both participants must be online at the same time to exchange live messages.
-- The admin password is embedded in the front-end JavaScript, so this is a convenience gate, not secure server-side admin authentication. Anyone who can inspect the source can discover it.
-- This build does not provide audited end-to-end encryption or server-backed message backups. Do not use it for sensitive information.
+## Important limitations
+- The app uses the public PeerJS signaling service to help the two browsers establish a WebRTC connection. There is no Supabase and no database/server owned by you in this version.
+- Both users must be online at the same time. Messages are not stored for offline delivery and chat history is not persisted.
+- The 6-digit code is a room identifier, not strong authentication. Anyone who obtains it may attempt to join. Use a fresh code for each chat and do not share it publicly.
+- WebRTC encrypts data in transit, but this simple starter app has not implemented a separately audited end-to-end encryption identity/key verification system. Do not treat it as a production-grade private messenger.
+- The free public signaling service is not guaranteed to be always available. For a production app, host your own signaling service and add robust room authorization, rate limits, and verified E2EE.
+
+
+
+## Admin-only chat creation update
+
+- Friends join with their name and the 6-digit code supplied by the admin.
+- The Create Chat button is hidden until the admin password is accepted.
+- Admin password currently configured in `index.html`: `Mughal..`.
+- Supabase is not used. PeerJS is still used for peer discovery/signaling; an internet connection is required.
+
+**Security note:** This is a front-end-only password gate. Anyone with access to the website source can inspect the password. For real admin-only access, move password verification and room creation to a server you control. Chat content travels peer-to-peer through PeerJS after connection; this build does not implement audited end-to-end encryption.
+
+
+## WhatsApp-style update
+Chat UI and features now follow WhatsApp: green header, bubbles with tails, day separators, ticks (sent ✓, delivered ✓✓, read blue ✓✓), typing indicator, online/offline status, reply, emoji reactions, delete for me / for everyone, emoji picker, photo sharing, voice notes, dark mode, and chat history saved on the device. Fixed: the 6-digit code check in Join Chat never matched before. Create Chat now asks for the admin password (set `ADMIN_PASS` at the top of the script).
