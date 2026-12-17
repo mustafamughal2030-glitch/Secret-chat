@@ -10,3 +10,6 @@ Ticks (sent, delivered, read), typing, last seen, reply, reactions, delete, phot
 
 ## Version
 Change `VERSION` at the top of the script in `index.html` when you upgrade. It shows on the start screen and in the chat.
+
+## 2.1
+Fixed: old chat was wiped when reopening. History is now loaded before anything can save, saved safely when storage is full, and re-synced from the friend on every connect.

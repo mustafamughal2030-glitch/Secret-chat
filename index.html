@@ -55,7 +55,7 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:p
 <input type="file" id="fi" accept="image/*" hidden></section>
 <div id="menu"></div><div id="thp"><div class="bar"><button id="thb">←</button><b>Themes</b></div><div id="tg"></div></div></div><div id="toast"></div>
 <script>
-const VERSION='2.0';// change this number when you upgrade
+const VERSION='2.1';// change this number when you upgrade
 const $=i=>document.getElementById(i);
 let isHost=0,peer,conn,room='',me='',other='',msgs=[],reply=null,typingT,rec,chunks=[];
 const toast=s=>{$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',2500)};
@@ -67,7 +67,8 @@ let lastSeen=0,lastRx=0;
 function status(){$('st').textContent=conn&&conn.open?'online':lastSeen?'last seen '+fl(lastSeen):'waiting for friend…'}
 function setAv(){lastSeen=+localStorage.getItem('st-ls-'+room)||0;setAv();status();$('av').style.background='hsl('+([...other].reduce((a,c)=>a+c.charCodeAt(0),0)*37%360)+',45%,42%)'}
 const hm=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-const save=()=>{try{localStorage.setItem('st-'+room,JSON.stringify(msgs.slice(-300)))}catch(e){}};
+let loaded='';
+const save=()=>{if(!room||loaded!==room)return;let a=msgs.slice(-300);for(let k=0;k<40;k++){try{localStorage.setItem('st-'+room,JSON.stringify(a));return}catch(e){const i=a.findIndex(m=>m.img||m.aud);if(i<0)return;a=a.slice();a[i]=Object.assign({},a[i],{img:'',aud:'',text:a[i].text||'(media removed, storage full)'})}}};
 function render(){const box=$('msgs');box.innerHTML='<div class="enc">🔒 Messages go directly between you and your friend. Chat is saved only on this device.<br>Version '+VERSION+'</div>';let d='',prev=null;
  msgs.forEach(m=>{if(m.del&&m.delme)return;const ds=new Date(m.ts).toDateString();if(ds!==d){d=ds;const e=document.createElement('div');e.className='day';e.textContent=dl(m.ts);box.appendChild(e);prev=null}
  const b=document.createElement('div');b.className='m'+(m.me?' me':'')+((!prev||prev.me!==m.me)?' f':'')+(m.react?' hr':'');prev=m;
@@ -102,13 +103,15 @@ function onData(d){if(!d)return;lastRx=Date.now();
  if(d.type==='ack'){const m=msgs.find(x=>x.id===d.id);if(m&&m.st<d.st){m.st=d.st;m['t'+d.st]=Date.now();save();render()}return}
  if(d.type==='del'){const m=msgs.find(x=>x.id===d.id);if(m){m.del=1;m.text=m.img=m.aud='';save();render()}return}
  if(d.type==='react'){const m=msgs.find(x=>x.id===d.id);if(m){m.react=d.e;save();render()}return}
+ if(d.type==='ids'){const h=new Set(d.ids);msgs.forEach(m=>{if(!h.has(m.id)&&!m.delme)send({type:'hist',m:{id:m.id,ts:m.ts,text:m.text,img:m.img,aud:m.aud,reply:m.reply,del:m.del,react:m.react,me:m.me,read:m.read}})});return}
+ if(d.type==='hist'){const x=d.m;if(!x||msgs.some(y=>y.id===x.id))return;const o=x.me?0:1;msgs.push({id:x.id,ts:x.ts,text:x.text,img:x.img,aud:x.aud,del:x.del,react:x.react,me:o,st:o?(x.read?2:1):0,read:o?0:1,reply:x.reply&&{name:x.reply.name==='You'?other:'You',text:x.reply.text}});msgs.sort((a,b)=>a.ts-b.ts);save();render();return}
  if(d.type==='typing'){$('st').textContent='typing…';clearTimeout(typingT);typingT=setTimeout(()=>$('st').textContent='online',1800)}}
 function wire(c){if(conn&&conn.open){c.close();return}conn=c;
- c.on('open',()=>{$('st').textContent='online';c.send({type:'hello',name:me});msgs.forEach(m=>{if(m.me&&m.st<1&&!m.del)tx(m);if(!m.me&&!m.del)send({type:'ack',id:m.id,st:m.read?2:1})});readAll()});
+ c.on('open',()=>{$('st').textContent='online';c.send({type:'hello',name:me});c.send({type:'ids',ids:msgs.map(m=>m.id)});msgs.forEach(m=>{if(m.me&&m.st<1&&!m.del)tx(m);if(!m.me&&!m.del)send({type:'ack',id:m.id,st:m.read?2:1})});readAll()});
  c.on('data',onData);c.on('close',()=>{conn=null;lastSeen=lastRx||Date.now();try{localStorage.setItem('st-ls-'+room,lastSeen)}catch(e){}status()});c.on('error',()=>toast('Connection interrupted'))}
 function dial(){if(isHost||!peer||peer.destroyed||(conn&&conn.open))return;wire(peer.connect('secret-talk-'+room,{reliable:true}))}
 function enter(){other=localStorage.getItem('st-o-'+room)||'';$('start').style.display='none';$('room').style.display='flex';$('cp').textContent='Code '+room;$('rn').textContent=other||'Waiting for friend…';lastSeen=+localStorage.getItem('st-ls-'+room)||0;setAv();status();
- try{msgs=JSON.parse(localStorage.getItem('st-'+room)||'[]')}catch(e){msgs=[]}render()}
+ try{msgs=JSON.parse(localStorage.getItem('st-'+room)||'[]')}catch(e){msgs=[]}loaded=room;render()}
 function mk(id){try{peer&&peer.destroy()}catch(e){}return new Promise((ok,no)=>{const p=new Peer(id,{debug:1});peer=p;p.on('open',ok);p.on('connection',wire);p.on('disconnected',()=>{if(!p.destroyed)p.reconnect()});p.on('error',no)})}
 async function begin(auto){me=$('name').value.trim();room=$('code').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,'');
  if(!me)return toast('Enter your name first');if(room.length<4)return toast('Code must be at least 4 letters or numbers');
@@ -144,7 +147,7 @@ function setTheme(i){i=+i;if(!TH[i])i=0;const[d,o,w,a]=TH[i],b=document.body,S=(
  try{localStorage.setItem('st-theme',i)}catch(e){}[...$('tg').children].forEach((t,k)=>t.classList.toggle('on',k===i))}
 TH.forEach((t,k)=>{const e=document.createElement('div');e.className='tile';e.style.background=t[2];e.innerHTML='<i class="a" style="background:'+(t[0]?'#2a3942':'#fff')+'"></i><i class="b" style="background:'+t[1]+'"></i><u>✓</u>';e.onclick=()=>setTheme(k);$('tg').appendChild(e)});
 $('th').onclick=()=>$('thp').style.display='flex';$('thb').onclick=()=>$('thp').style.display='none';
-setTheme(localStorage.getItem('st-theme'));$('ver').textContent='Version '+VERSION;setInterval(()=>send({type:'p'}),10000);setInterval(status,60000);
+setTheme(localStorage.getItem('st-theme'));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}$('ver').textContent='Version '+VERSION;setInterval(()=>send({type:'p'}),10000);setInterval(status,60000);
 document.addEventListener('visibilitychange',readAll);window.onfocus=readAll;window.onbeforeunload=()=>peer&&peer.destroy();
 try{const z=JSON.parse(localStorage.getItem('st-session')||'null');if(z){$('name').value=z.me;$('code').value=z.room;begin(1)}}catch(e){}
 </script></body></html>
