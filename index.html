@@ -11,7 +11,7 @@ button,input{font:inherit}button{border:0;cursor:pointer;color:white;font-weight
 header{padding:24px 26px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:13px}.logo{width:43px;height:43px;border-radius:14px;background:linear-gradient(135deg,var(--purple),var(--pink));display:grid;place-items:center;font-size:22px}.brand{font-weight:900;letter-spacing:2px}.tag{color:var(--muted);font-size:11px;margin-top:3px}
 main{padding:30px;flex:1}.intro{text-align:center;margin:10px 0 27px}.intro h1{font-size:28px;margin:0 0 9px}.intro p{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
 label{display:block;font-size:12px;color:#d8cfe7;margin:17px 0 7px}input{width:100%;padding:14px 15px;border:1px solid #3a314a;background:#0f0d17;border-radius:12px;color:white;outline:none}input:focus{border-color:var(--purple);box-shadow:0 0 0 3px #9861e822}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:20px}.btn{padding:14px;border-radius:12px;background:linear-gradient(135deg,var(--purple),var(--pink));}.btn.secondary{background:#282236;border:1px solid #403750}.hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:22px;text-align:center}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:20px}.btn{padding:14px;border-radius:12px;background:linear-gradient(135deg,var(--purple),var(--pink));}.btn.secondary{background:#282236;border:1px solid #403750}.hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:22px;text-align:center}.adminbox{margin-top:28px;padding:18px;border:1px solid var(--line);border-radius:16px;background:#100e18}.adminheading{font-size:10px;letter-spacing:2px;font-weight:900;color:#c8a7f5}
 #room{display:none;flex:1;min-height:0;flex-direction:column} .roomtop{padding:17px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}.roomtitle{font-weight:800}.status{font-size:11px;color:var(--green);margin-top:4px}.code{font-size:17px;letter-spacing:3px;color:#e4d1ff;font-weight:900}
 .messages{padding:20px;flex:1;min-height:280px;max-height:430px;overflow:auto;display:flex;flex-direction:column;gap:10px;background:radial-gradient(ellipse at top,#24163355,transparent 65%)}
 .bubble{max-width:82%;padding:11px 13px;border-radius:14px;background:#292437;align-self:flex-start;overflow-wrap:anywhere;line-height:1.45;font-size:14px}.bubble.mine{align-self:flex-end;background:linear-gradient(135deg,#6943a3,#8b4c9b);border-bottom-right-radius:4px}.bubble small{display:block;text-align:right;font-size:9px;color:#e0d3ec;margin-top:5px}
@@ -23,11 +23,21 @@ label{display:block;font-size:12px;color:#d8cfe7;margin:17px 0 7px}input{width:1
 <body><div class="app">
 <header><div class="logo">✦</div><div><div class="brand">SECRET TALK</div><div class="tag">A private space for two</div></div></header>
 <main id="start">
- <div class="intro"><h1>Chat privately. Simply.</h1><p>Enter your name, create a 6-digit room code, or join a friend's room.</p></div>
+ <div class="intro"><h1>Chat privately. Simply.</h1><p>Enter your name and the 6-digit code shared by the admin.</p></div>
  <label for="name">Your name</label><input id="name" maxlength="30" placeholder="Enter your name" autocomplete="name">
- <div class="actions"><button class="btn" id="create">Create Chat</button><button class="btn secondary" id="showJoin">Join Chat</button></div>
- <div id="joinArea" style="display:none"><label for="joinCode">Friend's 6-digit code</label><input id="joinCode" inputmode="numeric" maxlength="6" placeholder="000000"><button class="btn" id="join" style="width:100%;margin-top:12px">Join Room</button></div>
- <div class="hint">Both people must stay online while chatting. Share your 6-digit code only with the person you want to connect with.</div>
+ <label for="joinCode">6-digit Chat Code</label><input id="joinCode" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code">
+ <button class="btn" id="join" style="width:100%;margin-top:16px">Join Live Chat</button>
+ <div class="hint">Both people must stay online while chatting. Your chat history is saved on this device.</div>
+ <div class="adminbox">
+  <div class="adminheading">ADMIN ACCESS</div>
+  <label for="adminPassword">Admin password</label>
+  <input id="adminPassword" type="password" placeholder="Enter admin password" autocomplete="current-password">
+  <button class="btn secondary" id="adminLogin" style="width:100%;margin-top:12px">Unlock Admin</button>
+  <div id="adminActions" style="display:none;margin-top:12px">
+   <div class="hint" style="margin:0 0 10px">Admin access granted. Create a room and share its code with your friend.</div>
+   <button class="btn" id="create" style="width:100%">＋ Create Chat</button>
+  </div>
+ </div>
 </main>
 <section id="room">
  <div class="roomtop"><div><div class="roomtitle" id="roomName">Private chat</div><div class="status" id="status">Connecting…</div></div><div style="text-align:right"><div class="code" id="roomCode"></div><button id="copyBtn">Copy code</button></div></div>
@@ -40,13 +50,19 @@ const $=id=>document.getElementById(id);let peer=null,conn=null,roomCode='',myNa
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('toast').style.display='none',2600)}
 function code6(){return String(Math.floor(100000+Math.random()*900000))}
 function showRoom(code,other){$('start').style.display='none';$('room').style.display='flex';$('roomCode').textContent=code;$('roomName').textContent=other||'Private chat'}
-function addMessage(text,mine,name){let b=document.createElement('div');b.className='bubble'+(mine?' mine':'');b.textContent=(mine?'You':name||'Friend')+': '+text;let t=document.createElement('small');t.textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});b.appendChild(t);$('messages').appendChild(b);$('messages').scrollTop=$('messages').scrollHeight}
+function historyKey(code){return 'secret-talk-history-'+code}
+function saveMessage(text,mine,name,stamp){const item={text:String(text),mine:!!mine,name:name||'Friend',time:stamp||Date.now()};try{const key=historyKey(roomCode);const list=JSON.parse(localStorage.getItem(key)||'[]');list.push(item);localStorage.setItem(key,JSON.stringify(list.slice(-500)))}catch(e){console.warn('Could not save chat history',e)}return item}
+function renderMessage(item){let b=document.createElement('div');b.className='bubble'+(item.mine?' mine':'');b.textContent=(item.mine?'You':item.name||'Friend')+': '+item.text;let t=document.createElement('small');t.textContent=new Date(item.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});b.appendChild(t);$('messages').appendChild(b);$('messages').scrollTop=$('messages').scrollHeight}
+function addMessage(text,mine,name){renderMessage(saveMessage(text,mine,name))}
+function loadHistory(code){$('messages').innerHTML='';let list=[];try{list=JSON.parse(localStorage.getItem(historyKey(code))||'[]')}catch(e){}list.forEach(renderMessage);if(!list.length){let welcome=document.createElement('div');welcome.className='bubble';welcome.textContent='Your private chat is ready. Say hello! 👋';$('messages').appendChild(welcome)}}
 function setConnected(){ $('status').textContent='● Connected · Live chat active';$('status').style.color='var(--green)';}
 function handleConnection(c){if(conn&&conn.open){c.close();return}conn=c;c.on('open',()=>{setConnected();conn.send({type:'hello',name:myName})});c.on('data',d=>{if(!d)return;if(d.type==='hello'){$('roomName').textContent=d.name||'Friend';return}if(d.type==='message')addMessage(String(d.text||''),false,d.name)});c.on('close',()=>{$('status').textContent='Friend disconnected';$('status').style.color='#ffbd70'});c.on('error',()=>toast('Connection interrupted.'))}
 function startPeer(id){return new Promise((resolve,reject)=>{peer=new Peer(id,{debug:1});peer.on('open',resolve);peer.on('connection',handleConnection);peer.on('error',e=>reject(e));})}
-$('showJoin').onclick=()=>{$('joinArea').style.display='block';$('joinCode').focus()};
-$('create').onclick=async()=>{myName=$('name').value.trim();if(!myName){toast('Please enter your name first.');return}roomCode=code6();isHost=true;$('create').disabled=true;try{await startPeer('secret-talk-'+roomCode);showRoom(roomCode,'Waiting for your friend…');$('status').textContent='Waiting for friend to join…';}catch(e){$('create').disabled=false;toast(e.type==='unavailable-id'?'Code collision. Please try Create Chat again.':'Could not start room. Check your internet and try again.');if(peer){peer.destroy();peer=null}}};
-$('join').onclick=async()=>{myName=$('name').value.trim();roomCode=$('joinCode').value.trim();if(!myName){toast('Please enter your name first.');return}if(!/^\\d{6}$/.test(roomCode)){toast('Enter a valid 6-digit code.');return}$('join').disabled=true;try{await startPeer();showRoom(roomCode,'Connecting to friend…');conn=peer.connect('secret-talk-'+roomCode,{reliable:true});handleConnection(conn);conn.on('open',()=>{setConnected();conn.send({type:'hello',name:myName})});setTimeout(()=>{if(!conn||!conn.open){$('status').textContent='Could not connect — check the code and try again';$('status').style.color='#ffbd70'}},9000)}catch(e){toast('Could not connect. Check the code and internet connection.');$('join').disabled=false;if(peer){peer.destroy();peer=null}}};
+const ADMIN_PASSWORD='Mughal..';
+$('adminLogin').onclick=()=>{if($('adminPassword').value!==ADMIN_PASSWORD){toast('Incorrect admin password.');$('adminActions').style.display='none';return}$('adminActions').style.display='block';$('adminPassword').value='';toast('Admin access unlocked.')};
+$('adminPassword').addEventListener('keydown',e=>{if(e.key==='Enter')$('adminLogin').click()});
+$('create').onclick=async()=>{if($('adminActions').style.display==='none'){toast('Admin access required.');return}myName=$('name').value.trim()||'Admin';roomCode=code6();isHost=true;$('create').disabled=true;try{await startPeer('secret-talk-'+roomCode);showRoom(roomCode,'Waiting for your friend…');loadHistory(roomCode);$('status').textContent='Waiting for friend to join…';}catch(e){$('create').disabled=false;toast(e.type==='unavailable-id'?'Code collision. Please try Create Chat again.':'Could not start room. Check your internet and try again.');if(peer){peer.destroy();peer=null}}};
+$('join').onclick=async()=>{myName=$('name').value.trim();roomCode=$('joinCode').value.trim();if(!myName){toast('Please enter your name first.');return}if(!/^\d{6}$/.test(roomCode)){toast('Enter a valid 6-digit code.');return}$('join').disabled=true;try{await startPeer();showRoom(roomCode,'Connecting to friend…');loadHistory(roomCode);conn=peer.connect('secret-talk-'+roomCode,{reliable:true});handleConnection(conn);conn.on('open',()=>{setConnected();conn.send({type:'hello',name:myName})});setTimeout(()=>{if(!conn||!conn.open){$('status').textContent='Could not connect — check the code and try again';$('status').style.color='#ffbd70';$('join').disabled=false}},9000)}catch(e){toast('Could not connect. Check the code and internet connection.');$('join').disabled=false;if(peer){peer.destroy();peer=null}}};
 function send(){let v=$('message').value.trim();if(!v)return;if(!conn||!conn.open){toast('Your friend is not connected yet.');return}conn.send({type:'message',text:v,name:myName});addMessage(v,true,myName);$('message').value=''}
 $('send').onclick=send;$('message').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
 $('copyBtn').onclick=()=>navigator.clipboard?.writeText(roomCode).then(()=>toast('Room code copied!')).catch(()=>toast('Your code is '+roomCode));
