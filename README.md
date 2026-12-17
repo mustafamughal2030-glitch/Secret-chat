@@ -17,3 +17,13 @@ Open `index.html` in a modern browser, or publish the folder using GitHub Pages.
 - WebRTC encrypts data in transit, but this simple starter app has not implemented a separately audited end-to-end encryption identity/key verification system. Do not treat it as a production-grade private messenger.
 - The free public signaling service is not guaranteed to be always available. For a production app, host your own signaling service and add robust room authorization, rate limits, and verified E2EE.
 
+
+
+## Admin-only chat creation update
+
+- Friends join with their name and the 6-digit code supplied by the admin.
+- The Create Chat button is hidden until the admin password is accepted.
+- Admin password currently configured in `index.html`: `Mughal..`.
+- Supabase is not used. PeerJS is still used for peer discovery/signaling; an internet connection is required.
+
+**Security note:** This is a front-end-only password gate. Anyone with access to the website source can inspect the password. For real admin-only access, move password verification and room creation to a server you control. Chat content travels peer-to-peer through PeerJS after connection; this build does not implement audited end-to-end encryption.
