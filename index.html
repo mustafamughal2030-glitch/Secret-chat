@@ -38,14 +38,14 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:p
 <h2>Welcome</h2><p>Enter your name, then join with the 6-digit code from your friend.</p>
 <input id="name" maxlength="30" placeholder="Your name"><input id="code" inputmode="numeric" maxlength="6" placeholder="6-digit code">
 <button class="go" id="join">Join chat</button><button class="go alt" id="create">Create chat (admin)</button></div></section>
-<section id="room"><div class="bar"><div class="av" id="av">?</div><div><b id="rn">Chat</b><small id="st">connecting…</small></div><div class="sp"></div><button id="cp"></button><button id="th">🌙</button><button id="clr">Clear</button></div>
+<section id="room"><div class="bar"><div class="av" id="av">?</div><div><b id="rn">Chat</b><small id="st">connecting…</small></div><div class="sp"></div><button id="cp"></button><button id="th">🌙</button><button id="clr">Clear</button><button id="lv">Leave</button></div>
 <div id="msgs"></div><div id="rp"><span id="rpt"></span><button id="rpx">✕</button></div><div id="emo"></div>
 <div class="cmp"><div class="box"><button class="ic" id="eb">😊</button><input type="text" id="tx" maxlength="2000" placeholder="Type a message"><button class="ic" id="ab">📎</button></div><button class="snd" id="sb">🎤</button></div>
 <input type="file" id="fi" accept="image/*" hidden></section>
 <div id="menu"></div></div><div id="toast"></div>
 <script>
 const ADMIN_PASS='Mughal..',$=i=>document.getElementById(i);
-let peer,conn,room='',me='',other='',msgs=[],reply=null,typingT,rec,chunks=[];
+let isHost=0,peer,conn,room='',me='',other='',msgs=[],reply=null,typingT,rec,chunks=[];
 const toast=s=>{$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',2500)};
 const esc=s=>String(s);const hm=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const save=()=>{try{localStorage.setItem('st-'+room,JSON.stringify(msgs.slice(-300)))}catch(e){}};
@@ -72,27 +72,33 @@ function openMenu(m,e){const mn=$('menu');mn.innerHTML='';const em=document.crea
 document.addEventListener('click',()=>$('menu').style.display='none');
 function send(o){if(conn&&conn.open)conn.send(o)}
 function addMsg(p){const m=Object.assign({id:Date.now()+''+Math.floor(Math.random()*999),ts:Date.now(),st:0},p);msgs.push(m);save();render();return m}
-function post(p){if(!conn||!conn.open){toast('Friend is not connected yet');return}const m=addMsg(Object.assign({me:1,reply:reply&&{name:reply.name,text:reply.text}},p));send({type:'msg',id:m.id,ts:m.ts,text:m.text,img:m.img,aud:m.aud,reply:m.reply&&{name:m.reply.name==='You'?other:'You',text:m.reply.text}});clearReply()}
+function tx(m){send({type:'msg',id:m.id,ts:m.ts,text:m.text,img:m.img,aud:m.aud,reply:m.reply&&{name:m.reply.name==='You'?other:'You',text:m.reply.text}})}
+function post(p){const m=addMsg(Object.assign({me:1,reply:reply&&{name:reply.name,text:reply.text}},p));tx(m);clearReply();if(!conn||!conn.open)toast('Friend is offline. Message will be delivered when they come online.')}
 function clearReply(){reply=null;$('rp').style.display='none'}
 function readAll(){if(document.hidden)return;msgs.filter(m=>!m.me&&!m.read).forEach(m=>{m.read=1;send({type:'ack',id:m.id,st:2})});save()}
 function onData(d){if(!d)return;
- if(d.type==='hello'){other=d.name||'Friend';$('rn').textContent=other;$('av').textContent=other[0].toUpperCase();return}
+ if(d.type==='hello'){other=d.name||'Friend';try{localStorage.setItem('st-o-'+room,other)}catch(e){}$('rn').textContent=other;$('av').textContent=other[0].toUpperCase();return}
  if(d.type==='msg'){const m={id:d.id,ts:d.ts||Date.now(),text:d.text,img:d.img,aud:d.aud,reply:d.reply,me:0};if(msgs.some(x=>x.id===m.id))return;msgs.push(m);send({type:'ack',id:m.id,st:1});save();render();$('st').textContent='online';readAll();return}
  if(d.type==='ack'){const m=msgs.find(x=>x.id===d.id);if(m&&m.st<d.st){m.st=d.st;save();render()}return}
  if(d.type==='del'){const m=msgs.find(x=>x.id===d.id);if(m){m.del=1;m.text=m.img=m.aud='';save();render()}return}
  if(d.type==='react'){const m=msgs.find(x=>x.id===d.id);if(m){m.react=d.e;save();render()}return}
  if(d.type==='typing'){$('st').textContent='typing…';clearTimeout(typingT);typingT=setTimeout(()=>$('st').textContent='online',1800)}}
 function wire(c){if(conn&&conn.open){c.close();return}conn=c;
- c.on('open',()=>{$('st').textContent='online';c.send({type:'hello',name:me});msgs.filter(m=>m.me&&m.st<1).length;});
+ c.on('open',()=>{$('st').textContent='online';c.send({type:'hello',name:me});msgs.forEach(m=>{if(m.me&&m.st<1&&!m.del)tx(m);if(!m.me&&!m.del)send({type:'ack',id:m.id,st:m.read?2:1})});readAll()});
  c.on('data',onData);c.on('close',()=>{$('st').textContent='offline';conn=null});c.on('error',()=>toast('Connection interrupted'))}
-function enter(){$('start').style.display='none';$('room').style.display='flex';$('cp').textContent='Code '+room;$('rn').textContent=other||'Waiting for friend…';
+function dial(){if(isHost||!peer||peer.destroyed||(conn&&conn.open))return;wire(peer.connect('secret-talk-'+room,{reliable:true}))}
+setInterval(dial,5000);
+function enter(){other=localStorage.getItem('st-o-'+room)||'';$('start').style.display='none';$('room').style.display='flex';$('cp').textContent='Code '+room;$('rn').textContent=other||'Waiting for friend…';$('av').textContent=other?other[0].toUpperCase():'?';
  try{msgs=JSON.parse(localStorage.getItem('st-'+room)||'[]')}catch(e){msgs=[]}render()}
-function mk(id){return new Promise((ok,no)=>{peer=new Peer(id,{debug:1});peer.on('open',ok);peer.on('connection',wire);peer.on('error',no)})}
-$('create').onclick=async()=>{me=$('name').value.trim();if(!me)return toast('Enter your name first');
- if(prompt('Admin password')!==ADMIN_PASS)return toast('Wrong admin password');
- room=String(Math.floor(100000+Math.random()*900000));try{await mk('secret-talk-'+room);enter();$('st').textContent='waiting for friend to join…'}catch(e){toast(e.type==='unavailable-id'?'Code clash, try again':'Could not start. Check internet.');peer&&peer.destroy()}};
-$('join').onclick=async()=>{me=$('name').value.trim();room=$('code').value.trim();if(!me)return toast('Enter your name first');if(!/^\d{6}$/.test(room))return toast('Enter the 6-digit code');
- try{await mk();enter();wire(peer.connect('secret-talk-'+room,{reliable:true}));setTimeout(()=>{if(!conn||!conn.open)$('st').textContent='could not connect — check code'},9000)}catch(e){toast('Could not connect. Check internet.');peer&&peer.destroy()}};
+function mk(id){return new Promise((ok,no)=>{peer=new Peer(id,{debug:1});peer.on('open',ok);peer.on('connection',wire);peer.on('disconnected',()=>peer.reconnect());peer.on('error',no)})}
+async function begin(host,auto){me=$('name').value.trim();if(!me)return toast('Enter your name first');
+ if(host){if(!auto&&prompt('Admin password')!==ADMIN_PASS)return toast('Wrong admin password');if(!auto)room=String(Math.floor(100000+Math.random()*900000))}
+ else{room=$('code').value.trim();if(!/^\d{6}$/.test(room))return toast('Enter the 6-digit code')}
+ isHost=host;
+ try{await mk(host?'secret-talk-'+room:undefined);enter();localStorage.setItem('st-session',JSON.stringify({me,room,host}));
+  if(host)$('st').textContent='waiting for friend…';else{$('st').textContent='connecting…';dial();setTimeout(()=>{if(!conn||!conn.open)$('st').textContent='friend offline. Messages will be sent later.'},9000)}}
+ catch(e){peer&&peer.destroy();if(auto)setTimeout(()=>begin(host,1),4000);else toast(e.type==='unavailable-id'?'Code clash, try again':'Could not connect. Check internet.')}}
+$('create').onclick=()=>begin(1);$('join').onclick=()=>begin(0);
 function go(){const v=$('tx').value.trim();if(!v)return;post({text:v});$('tx').value='';mic()}
 function mic(){$('sb').textContent=$('tx').value.trim()?'➤':'🎤'}
 $('tx').oninput=()=>{mic();send({type:'typing'})};$('tx').onkeydown=e=>{if(e.key==='Enter')go()};
@@ -105,9 +111,10 @@ $('ab').onclick=()=>$('fi').click();
 $('fi').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);post({img:c.toDataURL('image/jpeg',.7)})};im.src=URL.createObjectURL(f);e.target.value=''};
 '😀😁😂🤣😊😍😘😎🤔😢😭😡👍👎👏🙏💪❤️🔥🎉✨👋🙌😴🤝'.match(/\p{Extended_Pictographic}\uFE0F?/gu).forEach(x=>{const s=document.createElement('span');s.textContent=x;s.onclick=()=>{$('tx').value+=x;$('tx').focus();mic()};$('emo').appendChild(s)});
 $('eb').onclick=()=>{const e=$('emo');e.style.display=e.style.display==='flex'?'none':'flex'};
-$('rpx').onclick=clearReply;$('cp').onclick=()=>navigator.clipboard?.writeText(room).then(()=>toast('Code copied'));
+$('lv').onclick=()=>{if(confirm('Leave this chat?')){localStorage.removeItem('st-session');location.reload()}};$('rpx').onclick=clearReply;$('cp').onclick=()=>navigator.clipboard?.writeText(room).then(()=>toast('Code copied'));
 $('clr').onclick=()=>{if(confirm('Clear this chat on your device?')){msgs=[];save();render()}};
 $('th').onclick=()=>{document.body.classList.toggle('dark');localStorage.setItem('st-theme',document.body.classList.contains('dark')?1:'')};
 if(localStorage.getItem('st-theme'))document.body.classList.add('dark');
 document.addEventListener('visibilitychange',readAll);window.onfocus=readAll;window.onbeforeunload=()=>peer&&peer.destroy();
+try{const z=JSON.parse(localStorage.getItem('st-session')||'null');if(z){$('name').value=z.me;if(z.host)room=z.room;else $('code').value=z.room;begin(z.host?1:0,1)}}catch(e){}
 </script></body></html>

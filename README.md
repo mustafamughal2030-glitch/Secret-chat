@@ -31,3 +31,6 @@ Open `index.html` in a modern browser, or publish the folder using GitHub Pages.
 
 ## WhatsApp-style update
 Chat UI and features now follow WhatsApp: green header, bubbles with tails, day separators, ticks (sent ✓, delivered ✓✓, read blue ✓✓), typing indicator, online/offline status, reply, emoji reactions, delete for me / for everyone, emoji picker, photo sharing, voice notes, dark mode, and chat history saved on the device. Fixed: the 6-digit code check in Join Chat never matched before. Create Chat now asks for the admin password (set `ADMIN_PASS` at the top of the script).
+
+## Offline sending
+Messages sent while the friend is offline stay with one tick (✓) and are delivered automatically when both are online again. The chat and login are remembered on the device, so reopening the page resumes the chat. Delivered shows ✓✓ and read shows blue ✓✓.
