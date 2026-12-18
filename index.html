@@ -58,7 +58,17 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:p
 <input type="file" id="fi" accept="image/*" hidden></section>
 <div id="menu"></div><div id="thp"><div class="bar"><button id="thb">←</button><b>Themes</b></div><div id="tg"></div></div></div><div id="toast"></div>
 <script>
-const VERSION='2.4';// change this number when you upgrade
+const VERSION='2.5';// change this number when you upgrade
+// ---- TURN relay (needed when phone and PC are on different networks, e.g. mobile data <-> home wifi) ----
+// Free: sign up at https://www.metered.ca/tools/openrelay/ , create an app, then paste the "credentials" URL here, e.g.
+// 'https://YOURAPP.metered.live/api/v1/turn/credentials?apiKey=YOURKEY'   (leave '' to use STUN only)
+const TURN_API='';
+// Or paste the server list from your dashboard here: [{urls:'turn:...',username:'...',credential:'...'}]
+const TURN_STATIC=[];
+let ICE=null;
+async function loadIce(){if(ICE)return;let l=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}].concat(TURN_STATIC);
+ if(TURN_API){try{const c=new AbortController();const t=setTimeout(()=>c.abort(),5000);const r=await fetch(TURN_API,{signal:c.signal});clearTimeout(t);const j=await r.json();if(Array.isArray(j))l=l.concat(j)}catch(e){}}
+ ICE=l}
 const $=i=>document.getElementById(i);
 setTimeout(()=>{const sp=$('splash');sp.classList.add('hide');setTimeout(()=>sp.remove(),600)},5000);// logo splash: 5 seconds
 let isHost=0,peer,conn,room='',me='',other='',msgs=[],reply=null,typingT,rec,chunks=[];
@@ -116,10 +126,10 @@ function wire(c){if(conn&&conn.open){if(Date.now()-lastRx<25000){c.close();retur
 function dial(){if(isHost||!peer||peer.destroyed||(conn&&conn.open))return;wire(peer.connect('secret-talk-'+room,{reliable:true}))}
 function enter(){other=localStorage.getItem('st-o-'+room)||'';$('start').style.display='none';$('room').style.display='flex';$('cp').textContent='Code '+room;$('rn').textContent=other||'Waiting for friend…';lastSeen=+localStorage.getItem('st-ls-'+room)||0;setAv();status();
  try{msgs=JSON.parse(localStorage.getItem('st-'+room)||'[]')}catch(e){msgs=[]}loaded=room;render()}
-function mk(id){try{peer&&peer.destroy()}catch(e){}return new Promise((ok,no)=>{const p=new Peer(id,{debug:1});peer=p;p.on('open',ok);p.on('connection',wire);p.on('disconnected',()=>{if(!p.destroyed)p.reconnect()});p.on('error',no)})}
+function mk(id){try{peer&&peer.destroy()}catch(e){}return new Promise((ok,no)=>{const p=new Peer(id,{debug:1,config:{iceServers:ICE||[],iceCandidatePoolSize:4}});peer=p;p.on('open',ok);p.on('connection',wire);p.on('disconnected',()=>{if(!p.destroyed)p.reconnect()});p.on('error',no)})}
 async function begin(auto){me=$('name').value.trim();room=$('code').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,'');
  if(!me)return toast('Enter your name first');if(room.length<4)return toast('Code must be at least 4 letters or numbers');
- if(busy)return;busy=1;conn=null;
+ if(busy)return;busy=1;conn=null;await loadIce();
  if($('room').style.display!=='flex'){enter()}
  try{try{await mk('secret-talk-'+room);isHost=1}catch(e){if(e.type!=='unavailable-id')throw e;await mk();isHost=0}
   status();if(!isHost)dial()}
