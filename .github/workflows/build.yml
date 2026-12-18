@@ -57,7 +57,15 @@ jobs:
           mkdir -p assets && cp icon-source.png assets/icon-only.png && cp icon-source.png assets/icon-foreground.png
           npx capacitor-assets generate --android --iconBackgroundColor '#008069' --iconBackgroundColorDark '#008069' || true
       - run: npx cap sync android
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Build APK (retries if download limit hits)
+        run: |
+          cd android && chmod +x gradlew
+          for i in 1 2 3 4 5; do
+            ./gradlew assembleDebug --no-daemon && exit 0
+            echo "Build failed, retry $i in 90 seconds"
+            sleep 90
+          done
+          exit 1
       - name: Publish APK as latest release
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk SecretTalk.apk
