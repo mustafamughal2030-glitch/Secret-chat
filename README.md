@@ -1,15 +1,9 @@
 # Secret Talk
 
-WhatsApp-style private chat for two. No server, no database: browsers connect directly (PeerJS).
+Private chat for two (PeerJS, no server). Web page + Android APK, both built by GitHub.
 
-## How to use
-Both people open the page, type their name and the **same chat code**, then tap Open chat. Whoever opens first hosts; the other connects automatically. No admin password.
+- Page: https://USERNAME.github.io/REPO/
+- APK:  https://github.com/USERNAME/REPO/releases/latest/download/SecretTalk.apk
 
-## Features
-Ticks (sent, delivered, read), typing, last seen, reply, reactions, delete, photos, voice notes, emoji, themes (WhatsApp-style theme picker), offline queue, chat saved on device.
-
-## Version
-Change `VERSION` at the top of the script in `index.html` when you upgrade. It shows on the start screen and in the chat.
-
-## 2.1
-Fixed: old chat was wiped when reopening. History is now loaded before anything can save, saved safely when storage is full, and re-synced from the friend on every connect.
+## Update
+Replace `index.html` (change `VERSION` at the top of the script), commit. GitHub rebuilds the page in 1-2 minutes. The APK and installed web-apps load the page, so they update the next time they are opened with internet. No reinstall needed.
