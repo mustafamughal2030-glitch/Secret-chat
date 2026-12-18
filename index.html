@@ -58,7 +58,7 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:p
 <input type="file" id="fi" accept="image/*" hidden></section>
 <div id="menu"></div><div id="thp"><div class="bar"><button id="thb">←</button><b>Themes</b></div><div id="tg"></div></div></div><div id="toast"></div>
 <script>
-const VERSION='2.3';// change this number when you upgrade
+const VERSION='2.4';// change this number when you upgrade
 const $=i=>document.getElementById(i);
 setTimeout(()=>{const sp=$('splash');sp.classList.add('hide');setTimeout(()=>sp.remove(),600)},5000);// logo splash: 5 seconds
 let isHost=0,peer,conn,room='',me='',other='',msgs=[],reply=null,typingT,rec,chunks=[];
@@ -120,7 +120,7 @@ function mk(id){try{peer&&peer.destroy()}catch(e){}return new Promise((ok,no)=>{
 async function begin(auto){me=$('name').value.trim();room=$('code').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,'');
  if(!me)return toast('Enter your name first');if(room.length<4)return toast('Code must be at least 4 letters or numbers');
  if(busy)return;busy=1;conn=null;
- if($('room').style.display!=='flex'){try{localStorage.setItem('st-session',JSON.stringify({me,room}))}catch(e){}enter()}
+ if($('room').style.display!=='flex'){enter()}
  try{try{await mk('secret-talk-'+room);isHost=1}catch(e){if(e.type!=='unavailable-id')throw e;await mk();isHost=0}
   status();if(!isHost)dial()}
  catch(e){if(!auto)toast('Could not connect. Will keep retrying…')}
@@ -139,7 +139,7 @@ $('ab').onclick=()=>$('fi').click();
 $('fi').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);post({img:c.toDataURL('image/jpeg',.7)})};im.onerror=()=>toast('Could not read this image');im.src=URL.createObjectURL(f);e.target.value=''};
 '😀😁😂🤣😊😍😘😎🤔😢😭😡👍👎👏🙏💪❤️🔥🎉✨👋🙌😴🤝'.match(/\p{Extended_Pictographic}\uFE0F?/gu).forEach(x=>{const s=document.createElement('span');s.textContent=x;s.onclick=()=>{$('tx').value+=x;$('tx').focus();mic()};$('emo').appendChild(s)});
 $('eb').onclick=()=>{const e=$('emo');e.style.display=e.style.display==='flex'?'none':'flex'};
-$('lv').onclick=()=>{if(confirm('Leave this chat?')){localStorage.removeItem('st-session');location.reload()}};$('rpx').onclick=clearReply;$('cp').onclick=()=>navigator.clipboard?.writeText(room).then(()=>toast('Code copied'));
+$('lv').onclick=()=>{if(confirm('Leave this chat?')){location.reload()}};$('rpx').onclick=clearReply;$('cp').onclick=()=>navigator.clipboard?.writeText(room).then(()=>toast('Code copied'));
 $('clr').onclick=()=>{if(confirm('Clear this chat on your device?')){try{localStorage.setItem('st-clr-'+room,Date.now())}catch(e){}msgs=[];save();render()}};
 const DL="radial-gradient(#8881 1.2px,transparent 1.4px) 0 0/22px 22px,#efeae2",DD="radial-gradient(#fff1 1.2px,transparent 1.4px) 0 0/22px 22px,#0b141a",P='#111b21';
 const TH=[[0,'#d9fdd3',DL,'#008069'],[1,'#005c4b',DD,'#00a884'],[0,'#cfe3ff','#e3eefb','#1565c0'],[0,'#e1d4fb','#efe9fa','#4a2c8a'],[0,'#fcd3e3','#fbeaf1','#ad1457'],
@@ -154,6 +154,6 @@ TH.forEach((t,k)=>{const e=document.createElement('div');e.className='tile';e.st
 $('th').onclick=()=>$('thp').style.display='flex';$('thb').onclick=()=>$('thp').style.display='none';
 setTheme(localStorage.getItem('st-theme'));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}$('ver').textContent='Version '+VERSION;setInterval(()=>send({type:'p'}),10000);setInterval(status,60000);
 document.addEventListener('visibilitychange',()=>{readAll();if(!document.hidden)off=9});window.onfocus=readAll;addEventListener('pagehide',()=>{try{peer&&peer.destroy()}catch(e){}});
-try{const z=JSON.parse(localStorage.getItem('st-session')||'null');if(z){$('name').value=z.me;$('code').value=z.room;begin(1)}}catch(e){}
+try{localStorage.removeItem('st-session')}catch(e){}// no auto-login: name and code are asked on every app open
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script></body></html>
