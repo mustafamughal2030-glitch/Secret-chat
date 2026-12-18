@@ -1,0 +1,65 @@
+name: Build page and APK
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: build
+  cancel-in-progress: true
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir www && cp -r index.html peerjs.min.js manifest.webmanifest sw.js icons www/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+      - id: d
+        uses: actions/deploy-pages@v4
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Point the app at the live page (so it updates itself)
+        run: |
+          export URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
+          echo "App URL: $URL"
+          node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('capacitor.config.json'));c.server={url:process.env.URL};fs.writeFileSync('capacitor.config.json',JSON.stringify(c,null,2))"
+          mkdir www && cp -r index.html peerjs.min.js manifest.webmanifest sw.js icons www/
+      - run: npm install
+      - run: npx cap add android
+      - name: Microphone permission
+        run: |
+          F=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />#' $F
+          grep RECORD_AUDIO $F
+      - name: App icon
+        run: |
+          npm i --no-save @capacitor/assets@3
+          mkdir -p assets && cp icon-source.png assets/icon-only.png && cp icon-source.png assets/icon-foreground.png
+          npx capacitor-assets generate --android --iconBackgroundColor '#008069' --iconBackgroundColorDark '#008069' || true
+      - run: npx cap sync android
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Publish APK as latest release
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk SecretTalk.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest SecretTalk.apk --target "$GITHUB_SHA" --title "Secret Talk APK (latest)" --notes "Install this APK once. After that the app updates itself from the web page."
