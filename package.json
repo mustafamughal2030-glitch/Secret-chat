@@ -1,17 +1,10 @@
 {
   "name": "secret-talk",
-  "version": "1.0.0",
+  "version": "3.9.0",
   "private": true,
-  "description": "Secret Talk private chat app",
-  "scripts": {
-    "android:sync": "cap sync android",
-    "android:open": "cap open android"
-  },
   "dependencies": {
-    "@capacitor/android": "6.2.1",
-    "@capacitor/core": "6.2.1"
-  },
-  "devDependencies": {
-    "@capacitor/cli": "6.2.1"
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/core": "^6.0.0"
   }
 }

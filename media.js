@@ -6,7 +6,7 @@ mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0
 smile:'<circle cx="12" cy="12" r="9"/><path d="M8 14c2 3 6 3 8 0M9 9h.01M15 9h.01"/>',photo:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',
 hd:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9v6M10 9v6M6 12h4M14 9v6h1a3 3 0 000-6z"/>',video:'<rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 10l6-3v10l-6-3"/>',
 doc:'<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6"/>',loc:'<path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',con:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/>'};
-const label=m=>m.img?'📷 Photo':m.aud?'🎤 Voice message':m.loc?'📍 Location':m.con?'👤 '+m.con.name:m.file?({image:'📷 Photo',video:'🎥 Video'}[m.file.kind]||'📄 '+m.file.name):'';
+const label=m=>m.call?'📞 '+(m.call.video?'Video call':'Voice call'):m.img?'📷 Photo':m.aud?'🎤 Voice message':m.loc?'📍 Location':m.con?'👤 '+m.con.name:m.file?({image:'📷 Photo',video:'🎥 Video'}[m.file.kind]||'📄 '+m.file.name):'';
 const size=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 const dbp=new Promise((ok,no)=>{const r=indexedDB.open('st-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});dbp.catch(()=>{});
 const idb=async(mode,fn)=>{const db=await dbp;return new Promise((ok,no)=>{const t=db.transaction('f',mode),r=fn(t.objectStore('f'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})};
@@ -96,10 +96,10 @@ function initMedia(){
  $('ab').onclick=e=>{e.stopPropagation();sheet.style.display=sheet.style.display==='grid'?'none':'grid'};
  document.addEventListener('click',e=>{if(!sheet.contains(e.target))sheet.style.display='none'});
  const render0=render;render=()=>{render0();decorate()};
- const tx0=tx;tx=m=>{if(m.file)return void sendFile(m);if(m.loc||m.con)return send({type:'msg',id:m.id,ts:m.ts,text:'',loc:m.loc,con:m.con,fwd:m.fwd?1:0,reply:m.reply&&{name:m.reply.name==='You'?me:'You',text:m.reply.text}});tx0(m)};
+ const tx0=tx;tx=m=>{if(m.call)return;if(m.file)return void sendFile(m);if(m.loc||m.con)return send({type:'msg',id:m.id,ts:m.ts,text:'',loc:m.loc,con:m.con,fwd:m.fwd?1:0,reply:m.reply&&{name:m.reply.name==='You'?me:'You',text:m.reply.text}});tx0(m)};
  const data0=onData;onData=d=>{if(!d)return;
   if(/^f(start|chunk|end)$/.test(d.type)){lastRx=Date.now();receive(d);return}
-  if(d.type==='ids'){const all=msgs,special=m=>m.file||m.loc||m.con;msgs=all.filter(m=>!special(m));try{data0(d)}finally{msgs=all}const h=new Set(d.ids);all.forEach(m=>{if(special(m)&&m.me&&!m.del&&!h.has(m.id))tx(m)});return}
+  if(d.type==='ids'){const all=msgs,special=m=>m.file||m.loc||m.con||m.call;msgs=all.filter(m=>!special(m));try{data0(d)}finally{msgs=all}const h=new Set(d.ids);all.forEach(m=>{if(special(m)&&m.me&&!m.del&&!h.has(m.id))tx(m)});return}
   if(d.type==='msg'&&(d.loc||d.con)){const id=String(d.id),old=msgs.find(x=>x.id===id);if(old)return send({type:'ack',id,st:old.read?2:1});
    const m={id,ts:Math.min(+d.ts||Date.now(),Date.now()),text:'',me:0,st:0,fwd:d.fwd?1:0,reply:d.reply&&{name:d.reply.name==='You'?'You':other,text:String(d.reply.text||'').slice(0,300)}};
    if(d.loc&&Number.isFinite(d.loc.lat)&&Number.isFinite(d.loc.lng))m.loc={lat:d.loc.lat,lng:d.loc.lng};else if(d.con)m.con={name:String(d.con.name).slice(0,60),phone:String(d.con.phone).slice(0,30)};else return;
