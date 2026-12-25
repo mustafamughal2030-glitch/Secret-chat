@@ -18,7 +18,7 @@ jobs:
       url: ${{ steps.d.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir www && cp -r index.html peerjs.min.js manifest.webmanifest sw.js icons www/
+      - run: mkdir www && cp -r index.html peerjs.min.js media.js manifest.webmanifest sw.js icons www/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -43,7 +43,7 @@ jobs:
           export URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
           echo "App URL: $URL"
           node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('capacitor.config.json'));c.server={url:process.env.URL};fs.writeFileSync('capacitor.config.json',JSON.stringify(c,null,2))"
-          mkdir www && cp -r index.html peerjs.min.js manifest.webmanifest sw.js icons www/
+          mkdir www && cp -r index.html peerjs.min.js media.js manifest.webmanifest sw.js icons www/
       - run: npm install
       - run: npx cap add android
       - name: Microphone permission
