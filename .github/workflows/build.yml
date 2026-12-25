@@ -56,6 +56,13 @@ jobs:
           npm i --no-save @capacitor/assets@3
           mkdir -p assets && cp icon-source.png assets/icon-only.png && cp icon-source.png assets/icon-foreground.png
           npx capacitor-assets generate --android --iconBackgroundColor '#008069' --iconBackgroundColorDark '#008069' || true
+          # Ensure adaptive launcher icons always have their referenced background resource
+          mkdir -p android/app/src/main/res/mipmap
+          cat > android/app/src/main/res/mipmap/ic_launcher_background.xml <<'EOF'
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+            <solid android:color="#008069" />
+          </shape>
+          EOF
       - run: npx cap sync android
       - name: Build APK (retries if download limit hits)
         run: |
