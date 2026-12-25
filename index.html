@@ -3,6 +3,7 @@
 <title>Secret Talk</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#008069"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Secret Talk">
 <script src="peerjs.min.js"></script>
+<script src="media.js"></script>
 <style>
 :root{--wall:radial-gradient(#8881 1.2px,transparent 1.4px) 0 0/22px 22px,#efeae2;--side:#d1d7db;--tick:#53bdeb;--hd:#008069;--bg:#efeae2;--in:#fff;--out:#d9fdd3;--tx:#111b21;--mu:#667781;--ln:#e9edef;--pn:#f0f2f5;--tick:#53bdeb;--ac:#00a884}
 body{background:var(--side)}body.dk{--bg:#0b141a;--in:#202c33;--tx:#e9edef;--mu:#8696a0;--ln:#222d34;--pn:#111b21;--side:#0a1014}
@@ -135,7 +136,7 @@ body.gl:not(.dk) .bar,body.gl:not(.dk) #start .top{background-color:color-mix(in
 <input type="file" id="fi" accept="image/*" hidden></section>
 <div id="menu"></div><div id="thp"><div class="bar"><button id="thb">←</button><b>Themes</b></div><button class="glt" id="gl"></button><div id="tg"></div></div></div><div id="toast"></div>
 <script>
-const VERSION='3.6';try{if(!localStorage.getItem('st-wa1')){localStorage.setItem('st-wa1','1');localStorage.setItem('st-theme','1');localStorage.setItem('st-glass','0')}}catch(e){}// change this number when you upgrade
+const VERSION='3.7';try{if(!localStorage.getItem('st-wa1')){localStorage.setItem('st-wa1','1');localStorage.setItem('st-theme','1');localStorage.setItem('st-glass','0')}}catch(e){}// change this number when you upgrade
 // ---- TURN relay (needed when phone and PC are on different networks, e.g. mobile data <-> home wifi) ----
 // Free: sign up at https://www.metered.ca/tools/openrelay/ , create an app, then paste the "credentials" URL here, e.g.
 // 'https://YOURAPP.metered.live/api/v1/turn/credentials?apiKey=YOURKEY'   (leave '' to use STUN only)
@@ -173,7 +174,7 @@ function render(){const box=$('msgs');msgs.sort((a,b)=>a.ts-b.ts);const nb=box.s
  if(m.react){const r=document.createElement('span');r.className='re';r.textContent=m.react;b.appendChild(r)}
  b.onclick=e=>{e.stopPropagation();openMenu(m,e)};box.appendChild(b)});box.scrollTop=nb?box.scrollHeight:st0;pinBar()}
 const EM1=['👍','❤️','😂','😮','😢','🙏'],EM2=['👍','❤️','😂','😮','😢','🙏','🔥','🎉','👏','😍','🤔','😡','😭','👎','💯','🙌'];
-function pinBar(){const p=msgs.filter(m=>m.pin&&!m.del).pop(),b=$('pn');if(!p){b.style.display='none';return}b.style.display='flex';b.textContent='📌 '+(p.text||(p.img?'📷 Photo':'🎤 Voice message')).slice(0,80);b.onclick=()=>{const el=$('msgs').querySelector('[data-id="'+p.id+'"]');if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.style.outline='2px solid var(--ac)';setTimeout(()=>el.style.outline='',1500)}}}
+function pinBar(){const p=msgs.filter(m=>m.pin&&!m.del).pop(),b=$('pn');if(!p){b.style.display='none';return}b.style.display='flex';b.textContent='📌 '+(p.text||label(p)).slice(0,80);b.onclick=()=>{const el=$('msgs').querySelector('[data-id="'+p.id+'"]');if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.style.outline='2px solid var(--ac)';setTimeout(()=>el.style.outline='',1500)}}}
 function openMenu(m,e,mode){const mn=$('menu');mn.innerHTML='';mn.classList.remove('plain');
  const add=(ic,l,f,keep)=>{const d=document.createElement('div');d.className='i';d.innerHTML='<b></b><span></span>';d.firstChild.textContent=ic;d.lastChild.textContent=l;d.onclick=ev=>{if(keep)ev.stopPropagation();f(ev)};mn.appendChild(d)};
  const again=md=>openMenu(m,e,md);
@@ -186,10 +187,10 @@ function openMenu(m,e,mode){const mn=$('menu');mn.innerHTML='';mn.classList.remo
  else{
   if(!m.del)emo(EM1);
   if(!m.del)add('ⓘ','Message info',()=>alert(m.me?'Sent: '+fa(m.ts)+'\nDelivered: '+fa(m.t1||m.t2)+'\nRead: '+fa(m.t2):'Received: '+fa(m.ts)));
-  if(!m.del){add('↩','Reply',()=>{reply={name:m.me?'You':other,text:m.text||(m.img?'📷 Photo':'🎤 Voice message'),id:m.id};$('rpt').textContent=reply.name+': '+reply.text;$('rp').style.display='flex';$('tx').focus()});
+  if(!m.del){add('↩','Reply',()=>{reply={name:m.me?'You':other,text:m.text||label(m),id:m.id};$('rpt').textContent=reply.name+': '+reply.text;$('rp').style.display='flex';$('tx').focus()});
    if(m.text)add('⧉','Copy',()=>{navigator.clipboard?.writeText(m.text);toast('Copied')});
    add('☺','React',()=>again('more'),1);
-   add('↪','Forward',()=>{const n=addMsg({me:1,text:m.text,img:m.img,aud:m.aud,fwd:1});tx(n);toast('Forwarded')});
+   add('↪','Forward',()=>{const n=addMsg({me:1,text:m.text,img:m.img,aud:m.aud,file:m.file,loc:m.loc,con:m.con,fwd:1});tx(n);toast('Forwarded')});
    add('📌',m.pin?'Unpin':'Pin',()=>{m.pin=m.pin?0:1;send({type:'pin',id:m.id,v:m.pin});save();render()});
    add(m.star?'★':'☆',m.star?'Unstar':'Star',()=>{m.star=m.star?0:1;save();render()})}
   add('🗑','Delete',()=>again('del'),1)}
@@ -243,7 +244,7 @@ function showV(v){document.body.dataset.v=v;document.body.classList.toggle('lg',
 function reg(){const a=chats();if(!a.some(c=>c.room===room)){a.push({room,fav:0,arch:0});putChats(a)}try{localStorage.setItem('st-me',me)}catch(e){}}
 let fil='all',showArch=0,sq='';const FL=[['all','All'],['unread','Unread'],['fav','Favorites'],['grp','Groups'],['com','Communities']];
 const cname=r=>localStorage.getItem('st-o-'+r)||(r.includes('_')?r.split('_').find(x=>x!==myc)||r:'Chat '+r),ctime=t=>{if(!t)return'';const k=dd(t);return k<1?hm(t):k==1?'Yesterday':new Date(t).toLocaleDateString([],{day:'numeric',month:'short'})};
-const prev=m=>m.del?'🚫 This message was deleted':m.text||(m.img?'📷 Photo':m.aud?'🎤 Voice message':'');
+const prev=m=>m.del?'🚫 This message was deleted':m.text||label(m);
 const upd=(r,o)=>{putChats(chats().map(c=>c.room===r?Object.assign(c,o):c));renderList()};
 function menuOf(it,e,pl){const mn=$('menu');mn.innerHTML='';mn.classList.toggle('plain',!!pl);it.forEach(([ic,l,f])=>{const d=document.createElement('div');d.className='i';d.innerHTML='<b></b><span></span>';d.firstChild.textContent=ic;d.lastChild.textContent=l;d.onclick=f;mn.appendChild(d)});
  mn.style.display='block';const r=mn.offsetParent.getBoundingClientRect();mn.style.left=Math.max(4,Math.min(e.clientX-r.left,r.width-mn.offsetWidth-8))+'px';mn.style.top=Math.max(4,Math.min(e.clientY-r.top,r.height-mn.offsetHeight-10))+'px'}
@@ -393,13 +394,13 @@ $('join').onclick=()=>{const cl=v=>v.trim().toLowerCase().replace(/[^a-z0-9_-]/g
  $('name').value=localStorage.getItem('st-me')||'';$('code').value=[myc,f].sort().join('_');begin(0)};
 let off=0;setInterval(()=>{if(!room||$('room').style.display!=='flex')return;if(conn&&conn.open){off=0;return}off++;if(!isHost)dial();if((!isHost||!peer||!peer.open)&&off>=2+(Math.random()*3|0)){off=0;begin(1)}},6000);
 function go(){const v=$('tx').value.trim();if(!v)return;post({text:v});$('tx').value='';mic()}
-function mic(){$('sb').textContent=$('tx').value.trim()?'➤':'🎤'}
+function mic(){$('sb').innerHTML=ico($('tx').value.trim()?AI.send:AI.mic)}
 $('tx').oninput=()=>{mic();send({type:'typing'})};$('tx').onkeydown=e=>{if(e.key==='Enter')go()};
 $('sb').onclick=async()=>{if($('tx').value.trim())return go();
  if(rec&&rec.state==='recording'){rec.stop();return}
  try{const s=await navigator.mediaDevices.getUserMedia({audio:true});rec=new MediaRecorder(s);chunks=[];rec.ondataavailable=e=>chunks.push(e.data);
-  rec.onstop=()=>{s.getTracks().forEach(t=>t.stop());$('sb').classList.remove('rec');$('sb').textContent='🎤';const f=new FileReader();f.onload=()=>post({aud:f.result});f.readAsDataURL(new Blob(chunks,{type:rec.mimeType}))};
-  rec.start();$('sb').classList.add('rec');$('sb').textContent='■';toast('Recording… tap ■ to send')}catch(e){toast('Microphone permission needed')}};
+  rec.onstop=()=>{s.getTracks().forEach(t=>t.stop());$('sb').classList.remove('rec');mic();const f=new FileReader();f.onload=()=>post({aud:f.result});f.readAsDataURL(new Blob(chunks,{type:rec.mimeType}))};
+  rec.start();$('sb').classList.add('rec');$('sb').innerHTML=ico(AI.stop);toast('Recording… tap ■ to send')}catch(e){toast('Microphone permission needed')}};
 // ---- voice / video calls (WebRTC via PeerJS) ----
 let call=null,lstream=null,inc=null,ring=null,callTi=null,cur=null;
 function callUI(on,t,m){$('cl').style.display=on?'flex':'none';if(t!=null){$('clt').textContent=t;$('cav').textContent=(t[0]||'?').toUpperCase();$('clm').textContent=m||''}}
@@ -450,9 +451,10 @@ document.addEventListener('visibilitychange',()=>{readAll();if(!document.hidden)
 try{localStorage.removeItem('st-session')}catch(e){}// no auto-login: name and code are asked on every app open
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
+initMedia();
 $('cdd').onclick=e=>{e.stopPropagation();menuOf([['','Voice call',()=>startCall(false)],['','Video call',()=>startCall(true)]],e,1)};
 $('cmn').onclick=e=>{e.stopPropagation();const T=x=>()=>toast(x+' coming soon');
- const more=ev=>{ev.stopPropagation();menuOf([['','Media, links and docs',T('Media list')],['','Clear chat',()=>$('clr').click()],['','Export chat',()=>{const t=msgs.filter(m=>!m.del).map(m=>'['+fa(m.ts)+'] '+(m.me?me:other)+': '+(m.text||(m.img?'<photo>':'<voice message>'))).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download='chat-'+room+'.txt';a.click()}],['','Add shortcut',T('Shortcut')]],ev,1)};
+ const more=ev=>{ev.stopPropagation();menuOf([['','Media, links and docs',T('Media list')],['','Clear chat',()=>$('clr').click()],['','Export chat',()=>{const t=msgs.filter(m=>!m.del).map(m=>'['+fa(m.ts)+'] '+(m.me?me:other)+': '+(m.text||label(m))).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download='chat-'+room+'.txt';a.click()}],['','Add shortcut',T('Shortcut')]],ev,1)};
  menuOf([['','View contact',()=>toast((other||'Friend')+' · code '+room)],['','Search',()=>{const q=(prompt('Search in chat')||'').trim().toLowerCase();if(!q)return;const m=msgs.find(x=>!x.del&&(x.text||'').toLowerCase().includes(q)),el=m&&$('msgs').querySelector('[data-id="'+m.id+'"]');if(!el)return toast('No messages found');el.scrollIntoView({block:'center',behavior:'smooth'});el.style.outline='2px solid var(--ac)';setTimeout(()=>el.style.outline='',1800)}],['','Report',()=>toast('Not available in private chats')],['','Block',()=>toast('Not available in private chats')],['','Unmute notifications',()=>{}],['','Disappearing messages',T('Disappearing messages')],['','Chat theme',()=>$('th').click()],['','More  ▸',more]],e,1);$('menu').children[4].style.opacity=.4};
 purgeS();setInterval(purgeS,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)purgeS()});
 </script></body></html>
