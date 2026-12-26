@@ -18,7 +18,7 @@ jobs:
       url: ${{ steps.d.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir www && cp -r index.html peerjs.min.js media.js manifest.webmanifest sw.js icons www/
+      - run: mkdir www && cp -r index.html peerjs.min.js media.js extras.js features.js auth.js firebase-app-compat.js firebase-auth-compat.js manifest.webmanifest sw.js icons www/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -43,7 +43,7 @@ jobs:
           export URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
           echo "App URL: $URL"
           node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('capacitor.config.json'));c.server={url:process.env.URL};fs.writeFileSync('capacitor.config.json',JSON.stringify(c,null,2))"
-          mkdir www && cp -r index.html peerjs.min.js media.js manifest.webmanifest sw.js icons www/
+          mkdir www && cp -r index.html peerjs.min.js media.js extras.js features.js auth.js firebase-app-compat.js firebase-auth-compat.js manifest.webmanifest sw.js icons www/
       - run: npm install
       - run: npx cap add android
       - name: Microphone permission
@@ -63,6 +63,14 @@ jobs:
             <solid android:color="#008069" />
           </shape>
           EOF
+      - name: Google login setup
+        env:
+          KS: ${{ secrets.DEBUG_KEYSTORE }}
+        run: |
+          test -n "$KS" || { echo "Secret DEBUG_KEYSTORE is missing"; exit 1; }
+          mkdir -p ~/.android && echo "$KS" | base64 -d > ~/.android/debug.keystore
+          cp google-services.json android/app/
+          sed -i 's/ext {/ext {\n    rgcfaIncludeGoogle = true/' android/variables.gradle
       - run: npx cap sync android
       - name: Build APK (retries if download limit hits)
         run: |
