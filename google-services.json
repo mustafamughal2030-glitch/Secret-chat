@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "446459854275",
+    "project_id": "secret-talk-18d63",
+    "storage_bucket": "secret-talk-18d63.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:446459854275:android:c61562a737bacb54b19176",
+        "android_client_info": {
+          "package_name": "com.secrettalk.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "446459854275-hh6rcianatjrtcarag6dfgna64vpn58l.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.secrettalk.app",
+            "certificate_hash": "0ae01b31e3240a4ba2ba60f7ee66252d330320bc"
+          }
+        },
+        {
+          "client_id": "446459854275-h8ffbppdqv40ct024sa3n0lmegb2vb0g.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA5Ye48Zf4evKi8ZmDd0iOpwNDDSJU9cUw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "446459854275-h8ffbppdqv40ct024sa3n0lmegb2vb0g.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
