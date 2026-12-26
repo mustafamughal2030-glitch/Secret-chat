@@ -48,81 +48,136 @@ addEventListener('DOMContentLoaded',()=>{
  });
 });
 
-// ---- WhatsApp-style chat by email, stored in Firestore ----
+// ---- Chat by nickname, stored in Firestore ----
 function emailChat(u){
- const me=u.uid,names={};let myNick;const box=document.createElement('div'),subs=[];let msub,dead;
- box.style.cssText='position:fixed;inset:0;z-index:40;background:#efeae2;color:#111b21;display:flex;flex-direction:column;font-family:system-ui,sans-serif';
- document.body.appendChild(box);
- const el=(tag,css,text)=>{const e=document.createElement(tag);e.style.cssText=css||'';if(text)e.textContent=text;return e};
- const bar='display:flex;gap:10px;align-items:center;background:#008069;color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 14px';
- const btn='border:0;border-radius:20px;background:#00a884;color:#fff;padding:10px 16px;font-size:14px';
- const inp='flex:1;min-width:0;border:1px solid #ccc;border-radius:20px;padding:11px 14px;font-size:15px;background:#fff;color:#111b21';
- const fail=e=>alert(e.code==='permission-denied'?'Firestore rules are not published yet.':e.message);
+ const me=u.uid,names={},box=document.createElement('div');let myNick,dead,db,live=[];
+ const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
+ const button=(cls,text,fn)=>{const b=el('button',cls,text);b.onclick=fn;return b};
+ const field=(cls,hint)=>{const i=el('input',cls);i.placeholder=hint;return i};
+ const stopLive=()=>{live.forEach(x=>x());live=[]};
+ const fail=e=>alert(e.code==='permission-denied'?'Permission denied. Publish the latest Firestore rules.':e.message);
+ const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+ const day=t=>{const d=new Date(t).toDateString();return d===new Date().toDateString()?'Today':d===new Date(Date.now()-864e5).toDateString()?'Yesterday':new Date(t).toLocaleDateString()};
+ const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+ const css=el('style','',`
+ #st{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;font-family:system-ui,sans-serif;--bg:#fff;--wall:#efeae2;--tx:#111b21;--mu:#667781;--ln:#e9edef;--in:#fff;--out:#d9fdd3;--hd:#008069;background:var(--bg);color:var(--tx)}
+ #st.dk{--bg:#111b21;--wall:#0b141a;--tx:#e9edef;--mu:#8696a0;--ln:#222d34;--in:#202c33;--out:#005c4b;--hd:#202c33}
+ #st .bar{display:flex;gap:8px;align-items:center;background:var(--hd);color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) 10px 12px}
+ #st .bar b{flex:1;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #st button{font:inherit;cursor:pointer;border:0;background:none;color:inherit;padding:6px 8px}
+ #st .go{background:#00a884;color:#fff;border-radius:22px;padding:10px 16px}
+ #st input{flex:1;min-width:0;border:0;border-radius:22px;padding:11px 15px;font-size:15px;background:var(--in);color:var(--tx);box-shadow:0 0 0 1px var(--ln)}
+ #st .row{display:flex;gap:8px;padding:8px}
+ #st .scroll{flex:1;overflow:auto}
+ #st .item{display:flex;gap:12px;align-items:center;padding:12px;border-bottom:1px solid var(--ln);cursor:pointer}
+ #st .av{width:44px;height:44px;border-radius:50%;background:#00a884;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none;text-transform:uppercase}
+ #st .bar .av{width:34px;height:34px;font-size:16px}
+ #st .info{min-width:0;flex:1}#st .info b,#st .info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #st small{color:var(--mu)}
+ #st .msgs{flex:1;overflow:auto;background:var(--wall);padding:10px;display:flex;flex-direction:column;gap:4px}
+ #st .m{max-width:82%;padding:7px 10px;border-radius:10px;background:var(--in);align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 1px #0002}
+ #st .m.mine{align-self:flex-end;background:var(--out)}
+ #st .m small{float:right;font-size:11px;margin:6px 0 0 10px}#st .seen{color:#53bdeb}
+ #st .day{align-self:center;background:var(--in);color:var(--mu);font-size:12px;padding:4px 10px;border-radius:8px;margin:6px}
+ #st .emo{display:flex;flex-wrap:wrap;max-height:140px;overflow:auto}#st .emo button{font-size:24px}
+ #st .sheet{display:flex;justify-content:space-around;flex-wrap:wrap;border-top:1px solid var(--ln);padding:8px}`);
+ box.id='st';if(store('st-dark')==='1')box.className='dk';document.body.append(css,box);
+ const nick=(id,done)=>names[id]?done(names[id]):db.collection('users').doc(id).get().then(d=>done(names[id]=d.data().nick)).catch(fail);
+ const clean=v=>v.trim().toLowerCase(),valid=v=>/^[a-z0-9_]{3,20}$/.test(v);
+ const choose=()=>{
+  box.textContent='';
+  const h=el('div','bar');h.append(el('b','','Choose your nickname'));
+  const f=el('div','row'),n=field('','e.g. mustafa_20');n.maxLength=20;
+  f.append(n,button('go','Save',async()=>{const v=clean(n.value);if(!valid(v))return alert('Use 3-20 letters, numbers or _');
+   try{
+    if((await db.collection('nicks').doc(v).get()).exists)return alert('This nickname is taken');
+    const b=db.batch();b.set(db.collection('nicks').doc(v),{uid:me});b.set(db.collection('users').doc(me),{nick:v});
+    await b.commit();myNick=v;list();
+   }catch(e){fail(e)}}));
+  box.append(h,el('div','row','3-20 letters, numbers or _. No spaces. It cannot be changed.'),f);
+ };
+ const list=()=>{
+  stopLive();box.textContent='';
+  const h=el('div','bar');
+  h.append(el('b','','Secret Talk'),
+   button('','🌓',()=>store('st-dark',box.classList.toggle('dk')?'1':'0')),
+   button('','Old app',()=>box.style.display='none'),
+   button('','Logout',()=>firebase.auth().signOut().then(()=>location.reload())));
+  const find=el('div','row'),q=field('','🔍 Search chats');find.append(q);
+  const rows=el('div','scroll');
+  const add=el('div','row'),to=field('',"New chat: friend's nickname");
+  add.append(to,button('go','Chat',async()=>{const v=clean(to.value);if(!valid(v))return alert("Enter your friend's nickname (no spaces or @)");
+   try{const d=await db.collection('nicks').doc(v).get();
+    if(!d.exists)return alert('No user with this nickname');
+    const f=d.data().uid;if(f===me)return alert('That is your own nickname');
+    const members=[me,f].sort();names[f]=v;
+    await db.collection('chats').doc(members.join('|')).set({members},{merge:true});open(f);
+   }catch(e){fail(e)}}));
+  box.append(h,find,rows,el('small','row','Your nickname: '+myNick),add);
+  const filter=()=>[...rows.children].forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q.value.trim().toLowerCase())?'':'none');
+  q.oninput=filter;
+  live.push(db.collection('chats').where('members','array-contains',me).onSnapshot(s=>{
+   rows.textContent='';
+   s.docs.map(d=>d.data()).sort((x,y)=>(y.at||0)-(x.at||0)).forEach(c=>{
+    const f=c.members.find(m=>m!==me),r=el('div','item'),av=el('div','av'),info=el('div','info'),title=el('b');
+    nick(f,n=>{title.textContent=n;av.textContent=n[0];filter()});
+    info.append(title,el('small','',c.last||''));r.append(av,info,el('small','',c.at?time(c.at):''));r.onclick=()=>open(f);rows.append(r)});
+  },fail));
+ };
+ const open=f=>{
+  stopLive();box.textContent='';
+  const chat=db.collection('chats').doc([me,f].sort().join('|')),msgs=chat.collection('messages');
+  let all=[],theirSeen=0,mySeen=0,editing=null;
+  const h=el('div','bar'),av=el('div','av'),title=el('b');nick(f,n=>{title.textContent=n;av.textContent=n[0]});
+  const q=field('','Search in chat');let onlyStar=false;
+  const find=el('div','row');find.style.display='none';
+  const starred=button('','☆ Starred',()=>{onlyStar=!onlyStar;starred.textContent=onlyStar?'★ All':'☆ Starred';draw()});find.append(q,starred);
+  h.append(button('','←',list),av,title,button('','🔍',()=>{find.style.display=find.style.display==='none'?'flex':'none'}));
+  const ms=el('div','msgs'),sheet=el('div','sheet'),emo=el('div','emo'),foot=el('div','row'),t=field('','Message');t.maxLength=2000;
+  sheet.style.display=emo.style.display='none';
+  '😀 😂 🤣 😊 😍 😘 😎 🤔 😢 😭 😡 🙏 👍 👎 👏 🔥 ❤️ 💔 🎉 ✅'.split(' ').forEach(x=>emo.append(button('',x,()=>t.value+=x)));
+  const stars=()=>JSON.parse(store('st-stars-'+me)||'[]');
+  const preview=()=>{const l=all[all.length-1];return chat.update({last:l?l.text.slice(0,60):'',at:l?l.ts:Date.now()})};
+  const actions=m=>{
+   sheet.textContent='';sheet.style.display='flex';const close=()=>sheet.style.display='none';
+   const has=stars().includes(m.id);
+   sheet.append(button('',has?'★ Unstar':'☆ Star',()=>{const s=stars();store('st-stars-'+me,JSON.stringify(has?s.filter(x=>x!==m.id):[...s,m.id]));close();draw()}),
+    button('','📋 Copy',()=>{navigator.clipboard&&navigator.clipboard.writeText(m.text);close()}));
+   if(m.from===me)sheet.append(button('','✏️ Edit',()=>{editing=m.id;t.value=m.text;t.focus();close()}),
+    button('','🗑️ Delete',()=>{close();if(confirm('Delete this message for everyone?')){msgs.doc(m.id).delete().catch(fail);all=all.filter(x=>x.id!==m.id);preview().catch(fail)}}));
+   sheet.append(button('','✖',close));
+  };
+  const draw=()=>{
+   const word=q.value.trim().toLowerCase(),s=stars();ms.textContent='';let last='';
+   all.filter(m=>m.text.toLowerCase().includes(word)&&(!onlyStar||s.includes(m.id))).forEach(m=>{
+    if(day(m.ts)!==last)ms.append(el('div','day',last=day(m.ts)));
+    const mine=m.from===me,b=el('div',mine?'m mine':'m',m.text);
+    const meta=el('small','',(s.includes(m.id)?'★ ':'')+(m.edited?'edited ':'')+time(m.ts));
+    if(mine)meta.append(el('span',theirSeen>=m.ts?'seen':'',m.pending?' 🕓':theirSeen>=m.ts?' ✓✓':' ✓'));
+    b.append(meta);b.onclick=()=>actions(m);ms.append(b)});
+  };
+  q.oninput=draw;
+  const markSeen=()=>{if(document.hidden||box.style.display==='none')return;
+   const l=all.filter(m=>m.from!==me).pop();if(l&&l.ts>mySeen){mySeen=l.ts;chat.update({['seen.'+me]:l.ts}).catch(()=>{})}};
+  const send=()=>{const text=t.value.trim();if(!text)return;t.value='';emo.style.display='none';
+   if(editing){const id=editing;editing=null;const isLast=all.length&&all[all.length-1].id===id;
+    msgs.doc(id).update({text,edited:true}).catch(fail);if(isLast)chat.update({last:text.slice(0,60)}).catch(fail);return}
+   const ts=Date.now();msgs.add({from:me,text,ts}).catch(fail);chat.update({last:text.slice(0,60),at:ts}).catch(fail)};
+  t.onkeydown=e=>{if(e.key==='Enter')send()};
+  foot.append(button('','😊',()=>emo.style.display=emo.style.display==='none'?'flex':'none'),t,button('go','➤',send));
+  box.append(h,find,ms,sheet,emo,foot);
+  live.push(chat.onSnapshot(d=>{const seen=(d.data()||{}).seen||{};theirSeen=seen[f]||0;mySeen=Math.max(mySeen,seen[me]||0);draw();markSeen()},fail));
+  live.push(msgs.orderBy('ts').limitToLast(300).onSnapshot({includeMetadataChanges:true},s=>{
+   const atEnd=ms.scrollHeight-ms.scrollTop-ms.clientHeight<80,first=!all.length;
+   all=s.docs.map(d=>({id:d.id,pending:d.metadata.hasPendingWrites,...d.data()}));draw();markSeen();
+   if(atEnd||first)ms.scrollTop=ms.scrollHeight},fail));
+ };
  const start=()=>{
-  if(dead)return;
-  const db=firebase.firestore();
-  // show the other person's nickname in an element
-  const nick=(id,e)=>names[id]?e.textContent=names[id]:db.collection('users').doc(id).get().then(d=>e.textContent=names[id]=d.data().nick).catch(fail);
-  const clean=v=>v.trim().toLowerCase(),valid=v=>/^[a-z0-9_]{3,20}$/.test(v);
-  const choose=()=>{
-   box.textContent='';
-   const h=el('div',bar);h.append(el('b','','Choose your nickname'));
-   const f=el('div','display:flex;gap:8px;padding:14px'),n=el('input',inp),ok=el('button',btn,'Save');
-   n.placeholder='e.g. mustafa_20';n.maxLength=20;f.append(n,ok);
-   box.append(h,el('div','padding:14px 14px 0;font-size:13px','3-20 letters, numbers or _. Friends add you with this name. It cannot be changed.'),f);
-   ok.onclick=async()=>{const v=clean(n.value);if(!valid(v))return alert('Use 3-20 letters, numbers or _');
-    try{
-     if((await db.collection('nicks').doc(v).get()).exists)return alert('This nickname is taken');
-     const b=db.batch();b.set(db.collection('nicks').doc(v),{uid:me});b.set(db.collection('users').doc(me),{nick:v});
-     await b.commit();myNick=v;list();
-    }catch(e){fail(e)}};
-  };
-  const list=()=>{
-   if(msub)msub();box.textContent='';
-   const h=el('div',bar),old=el('button',btn,'Old app'),out=el('button',btn,'Logout');
-   h.append(el('b','flex:1;font-size:18px','Secret Talk'),old,out);
-   old.onclick=()=>box.style.display='none';
-   out.onclick=()=>firebase.auth().signOut().then(()=>location.reload());
-   const add=el('div','display:flex;gap:8px;padding:10px'),to=el('input',inp),go=el('button',btn,'Chat');
-   to.placeholder="Friend's nickname";add.append(to,go);
-   go.onclick=async()=>{const v=clean(to.value);if(!valid(v))return alert("Enter your friend's nickname");
-    try{const d=await db.collection('nicks').doc(v).get();
-     if(!d.exists)return alert('No user with this nickname');
-     const f=d.data().uid;if(f===me)return alert('That is your own nickname');
-     const members=[me,f].sort();names[f]=v;
-     await db.collection('chats').doc(members.join('|')).set({members},{merge:true});open(f);
-    }catch(e){fail(e)}};
-   const rows=el('div','flex:1;overflow:auto;background:#fff');
-   box.append(h,el('div','padding:8px 14px;font-size:12px;color:#667781','Your nickname: '+myNick),add,rows);
-   msub=db.collection('chats').where('members','array-contains',me).onSnapshot(q=>{
-    rows.textContent='';
-    q.docs.map(d=>d.data()).sort((x,y)=>(y.at||0)-(x.at||0)).forEach(c=>{
-     const f=c.members.find(m=>m!==me),r=el('div','padding:14px;border-bottom:1px solid #eee');
-     const title=el('b','display:block');nick(f,title);r.append(title,el('small','color:#667781',c.last||''));r.onclick=()=>open(f);rows.append(r)});
-   },fail);
-   subs[0]=msub;
-  };
-  const open=f=>{
-   if(msub)msub();box.textContent='';
-   const chat=db.collection('chats').doc([me,f].sort().join('|'));
-   const h=el('div',bar),back=el('button',btn,'←');back.onclick=list;const title=el('b','');nick(f,title);h.append(back,title);
-   const ms=el('div','flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:6px');
-   const foot=el('div','display:flex;gap:8px;padding:8px'),t=el('input',inp),send=el('button',btn,'Send');
-   t.placeholder='Type a message';t.maxLength=2000;foot.append(t,send);box.append(h,ms,foot);
-   send.onclick=()=>{const text=t.value.trim();if(!text)return;t.value='';
-    chat.collection('messages').add({from:me,text,ts:Date.now()}).then(()=>chat.update({last:text.slice(0,60),at:Date.now()})).catch(fail)};
-   t.onkeydown=e=>{if(e.key==='Enter')send.onclick()};
-   msub=chat.collection('messages').orderBy('ts').limitToLast(200).onSnapshot(q=>{
-    ms.textContent='';
-    q.forEach(d=>{const m=d.data(),mine=m.from===me;
-     ms.append(el('div','max-width:80%;padding:8px 11px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;align-self:'+(mine?'flex-end;background:#d9fdd3':'flex-start;background:#fff'),m.text))});
-    ms.scrollTop=ms.scrollHeight},fail);
-   subs[0]=msub;
-  };
+  if(dead)return;db=firebase.firestore();
   db.collection('users').doc(me).get().then(d=>{if(dead)return;if(d.exists){myNick=d.data().nick;list()}else choose()}).catch(fail);
  };
  if(firebase.firestore)start();
  else{const sc=document.createElement('script');sc.src='https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js';
   sc.onload=start;sc.onerror=()=>alert('Chat did not load. Check internet and reopen.');document.head.appendChild(sc)}
- return()=>{dead=1;subs.forEach(x=>x());box.remove()};
+ return()=>{dead=1;stopLive();box.remove();css.remove()};
 }
