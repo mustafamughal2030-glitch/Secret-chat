@@ -36,5 +36,74 @@ addEventListener('DOMContentLoaded',()=>{
  const out=document.createElement('button');out.textContent='Logout';out.className='go';
  out.onclick=()=>a.signOut().then(()=>location.reload());
  document.querySelector('#start .card').appendChild(out);
- a.onAuthStateChanged(u=>{o.style.display=u?'none':'block';say('')});
+ let stop=()=>{};
+ a.onAuthStateChanged(async u=>{
+  if(u&&!u.emailVerified){ // otherwise anyone could register someone else's email
+   try{await u.sendEmailVerification()}catch(e){}
+   await a.signOut();o.style.display='block';
+   return say('Verification link sent. Open it in your email (check Spam), then press Continue.');
+  }
+  o.style.display=u?'none':'block';stop();
+  if(u){say('');stop=emailChat(u)}
+ });
 });
+
+// ---- WhatsApp-style chat by email, stored in Firestore ----
+function emailChat(u){
+ const me=u.email.toLowerCase(),box=document.createElement('div'),subs=[];let msub,dead;
+ box.style.cssText='position:fixed;inset:0;z-index:40;background:#efeae2;color:#111b21;display:flex;flex-direction:column;font-family:system-ui,sans-serif';
+ document.body.appendChild(box);
+ const el=(tag,css,text)=>{const e=document.createElement(tag);e.style.cssText=css||'';if(text)e.textContent=text;return e};
+ const bar='display:flex;gap:10px;align-items:center;background:#008069;color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 14px';
+ const btn='border:0;border-radius:20px;background:#00a884;color:#fff;padding:10px 16px;font-size:14px';
+ const inp='flex:1;min-width:0;border:1px solid #ccc;border-radius:20px;padding:11px 14px;font-size:15px;background:#fff;color:#111b21';
+ const fail=e=>alert(e.code==='permission-denied'?'Firestore rules are not published yet.':e.message);
+ const start=()=>{
+  if(dead)return;
+  const db=firebase.firestore();
+  const list=()=>{
+   if(msub)msub();box.textContent='';
+   const h=el('div',bar),old=el('button',btn,'Old app'),out=el('button',btn,'Logout');
+   h.append(el('b','flex:1;font-size:18px','Secret Talk'),old,out);
+   old.onclick=()=>box.style.display='none';
+   out.onclick=()=>firebase.auth().signOut().then(()=>location.reload());
+   const add=el('div','display:flex;gap:8px;padding:10px'),to=el('input',inp),go=el('button',btn,'Chat');
+   to.type='email';to.placeholder="Friend's email";add.append(to,go);
+   go.onclick=()=>{const f=to.value.trim().toLowerCase();
+    if(!/^\S+@\S+\.\S+$/.test(f)||f===me)return alert("Enter your friend's email");
+    const members=[me,f].sort();
+    db.collection('chats').doc(members.join('|')).set({members},{merge:true}).then(()=>open(f)).catch(fail)};
+   const rows=el('div','flex:1;overflow:auto;background:#fff');
+   box.append(h,el('div','padding:8px 14px;font-size:12px;color:#667781','Your email: '+me),add,rows);
+   msub=db.collection('chats').where('members','array-contains',me).onSnapshot(q=>{
+    rows.textContent='';
+    q.docs.map(d=>d.data()).sort((x,y)=>(y.at||0)-(x.at||0)).forEach(c=>{
+     const f=c.members.find(m=>m!==me),r=el('div','padding:14px;border-bottom:1px solid #eee');
+     r.append(el('b','display:block',f),el('small','color:#667781',c.last||''));r.onclick=()=>open(f);rows.append(r)});
+   },fail);
+   subs[0]=msub;
+  };
+  const open=f=>{
+   if(msub)msub();box.textContent='';
+   const chat=db.collection('chats').doc([me,f].sort().join('|'));
+   const h=el('div',bar),back=el('button',btn,'←');back.onclick=list;h.append(back,el('b','',f));
+   const ms=el('div','flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:6px');
+   const foot=el('div','display:flex;gap:8px;padding:8px'),t=el('input',inp),send=el('button',btn,'Send');
+   t.placeholder='Type a message';t.maxLength=2000;foot.append(t,send);box.append(h,ms,foot);
+   send.onclick=()=>{const text=t.value.trim();if(!text)return;t.value='';
+    chat.collection('messages').add({from:me,text,ts:Date.now()}).then(()=>chat.update({last:text.slice(0,60),at:Date.now()})).catch(fail)};
+   t.onkeydown=e=>{if(e.key==='Enter')send.onclick()};
+   msub=chat.collection('messages').orderBy('ts').limitToLast(200).onSnapshot(q=>{
+    ms.textContent='';
+    q.forEach(d=>{const m=d.data(),mine=m.from===me;
+     ms.append(el('div','max-width:80%;padding:8px 11px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;align-self:'+(mine?'flex-end;background:#d9fdd3':'flex-start;background:#fff'),m.text))});
+    ms.scrollTop=ms.scrollHeight},fail);
+   subs[0]=msub;
+  };
+  list();
+ };
+ if(firebase.firestore)start();
+ else{const sc=document.createElement('script');sc.src='https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js';
+  sc.onload=start;sc.onerror=()=>alert('Chat did not load. Check internet and reopen.');document.head.appendChild(sc)}
+ return()=>{dead=1;subs.forEach(x=>x());box.remove()};
+}
