@@ -50,7 +50,7 @@ addEventListener('DOMContentLoaded',()=>{
 
 // ---- WhatsApp-style chat by email, stored in Firestore ----
 function emailChat(u){
- const me=u.email.toLowerCase(),box=document.createElement('div'),subs=[];let msub,dead;
+ const me=u.uid,names={};let myNick;const box=document.createElement('div'),subs=[];let msub,dead;
  box.style.cssText='position:fixed;inset:0;z-index:40;background:#efeae2;color:#111b21;display:flex;flex-direction:column;font-family:system-ui,sans-serif';
  document.body.appendChild(box);
  const el=(tag,css,text)=>{const e=document.createElement(tag);e.style.cssText=css||'';if(text)e.textContent=text;return e};
@@ -61,6 +61,22 @@ function emailChat(u){
  const start=()=>{
   if(dead)return;
   const db=firebase.firestore();
+  // show the other person's nickname in an element
+  const nick=(id,e)=>names[id]?e.textContent=names[id]:db.collection('users').doc(id).get().then(d=>e.textContent=names[id]=d.data().nick).catch(fail);
+  const clean=v=>v.trim().toLowerCase(),valid=v=>/^[a-z0-9_]{3,20}$/.test(v);
+  const choose=()=>{
+   box.textContent='';
+   const h=el('div',bar);h.append(el('b','','Choose your nickname'));
+   const f=el('div','display:flex;gap:8px;padding:14px'),n=el('input',inp),ok=el('button',btn,'Save');
+   n.placeholder='e.g. mustafa_20';n.maxLength=20;f.append(n,ok);
+   box.append(h,el('div','padding:14px 14px 0;font-size:13px','3-20 letters, numbers or _. Friends add you with this name. It cannot be changed.'),f);
+   ok.onclick=async()=>{const v=clean(n.value);if(!valid(v))return alert('Use 3-20 letters, numbers or _');
+    try{
+     if((await db.collection('nicks').doc(v).get()).exists)return alert('This nickname is taken');
+     const b=db.batch();b.set(db.collection('nicks').doc(v),{uid:me});b.set(db.collection('users').doc(me),{nick:v});
+     await b.commit();myNick=v;list();
+    }catch(e){fail(e)}};
+  };
   const list=()=>{
    if(msub)msub();box.textContent='';
    const h=el('div',bar),old=el('button',btn,'Old app'),out=el('button',btn,'Logout');
@@ -68,25 +84,28 @@ function emailChat(u){
    old.onclick=()=>box.style.display='none';
    out.onclick=()=>firebase.auth().signOut().then(()=>location.reload());
    const add=el('div','display:flex;gap:8px;padding:10px'),to=el('input',inp),go=el('button',btn,'Chat');
-   to.type='email';to.placeholder="Friend's email";add.append(to,go);
-   go.onclick=()=>{const f=to.value.trim().toLowerCase();
-    if(!/^\S+@\S+\.\S+$/.test(f)||f===me)return alert("Enter your friend's email");
-    const members=[me,f].sort();
-    db.collection('chats').doc(members.join('|')).set({members},{merge:true}).then(()=>open(f)).catch(fail)};
+   to.placeholder="Friend's nickname";add.append(to,go);
+   go.onclick=async()=>{const v=clean(to.value);if(!valid(v))return alert("Enter your friend's nickname");
+    try{const d=await db.collection('nicks').doc(v).get();
+     if(!d.exists)return alert('No user with this nickname');
+     const f=d.data().uid;if(f===me)return alert('That is your own nickname');
+     const members=[me,f].sort();names[f]=v;
+     await db.collection('chats').doc(members.join('|')).set({members},{merge:true});open(f);
+    }catch(e){fail(e)}};
    const rows=el('div','flex:1;overflow:auto;background:#fff');
-   box.append(h,el('div','padding:8px 14px;font-size:12px;color:#667781','Your email: '+me),add,rows);
+   box.append(h,el('div','padding:8px 14px;font-size:12px;color:#667781','Your nickname: '+myNick),add,rows);
    msub=db.collection('chats').where('members','array-contains',me).onSnapshot(q=>{
     rows.textContent='';
     q.docs.map(d=>d.data()).sort((x,y)=>(y.at||0)-(x.at||0)).forEach(c=>{
      const f=c.members.find(m=>m!==me),r=el('div','padding:14px;border-bottom:1px solid #eee');
-     r.append(el('b','display:block',f),el('small','color:#667781',c.last||''));r.onclick=()=>open(f);rows.append(r)});
+     const title=el('b','display:block');nick(f,title);r.append(title,el('small','color:#667781',c.last||''));r.onclick=()=>open(f);rows.append(r)});
    },fail);
    subs[0]=msub;
   };
   const open=f=>{
    if(msub)msub();box.textContent='';
    const chat=db.collection('chats').doc([me,f].sort().join('|'));
-   const h=el('div',bar),back=el('button',btn,'←');back.onclick=list;h.append(back,el('b','',f));
+   const h=el('div',bar),back=el('button',btn,'←');back.onclick=list;const title=el('b','');nick(f,title);h.append(back,title);
    const ms=el('div','flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:6px');
    const foot=el('div','display:flex;gap:8px;padding:8px'),t=el('input',inp),send=el('button',btn,'Send');
    t.placeholder='Type a message';t.maxLength=2000;foot.append(t,send);box.append(h,ms,foot);
@@ -100,7 +119,7 @@ function emailChat(u){
     ms.scrollTop=ms.scrollHeight},fail);
    subs[0]=msub;
   };
-  list();
+  db.collection('users').doc(me).get().then(d=>{if(dead)return;if(d.exists){myNick=d.data().nick;list()}else choose()}).catch(fail);
  };
  if(firebase.firestore)start();
  else{const sc=document.createElement('script');sc.src='https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js';
