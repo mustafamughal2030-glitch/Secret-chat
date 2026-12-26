@@ -88,7 +88,18 @@ function emailChat(u){
  #st .strip{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--ln);font-size:13px}#st .strip span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
  #st .react{display:block;font-size:14px}`);
  box.id='st';if(store('st-dark')==='1')box.className='dk';document.body.append(css,box);
- const nick=(id,done)=>names[id]?done(names[id]):db.collection('users').doc(id).get().then(d=>done(names[id]=d.data().nick)).catch(fail);
+ // saved names are private to this phone; photos come from each user's profile
+ const saved=()=>JSON.parse(store('st-names-'+me)||'{}');
+ const nick=(id,done)=>(names[id]=names[id]||db.collection('users').doc(id).get().then(d=>d.data())).then(p=>done(saved()[id]||p.nick,p.photo,p.nick)).catch(fail);
+ const face=(av,name,photo)=>{av.textContent=photo?'':name[0];if(photo&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(photo))av.style.background='url('+photo+') center/cover'};
+ const when=t=>day(t)==='Today'?time(t):day(t);
+ const setPhoto=()=>{const f=el('input');f.type='file';f.accept='image/*';
+  f.onchange=()=>{if(!f.files[0])return;const img=new Image();
+   img.onload=()=>{const c=document.createElement('canvas'),m=Math.min(img.width,img.height);c.width=c.height=160;
+    c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,160,160);URL.revokeObjectURL(img.src);
+    db.collection('users').doc(me).update({photo:c.toDataURL('image/jpeg',.7)}).then(()=>{delete names[me];list()}).catch(fail)};
+   img.onerror=()=>alert('This picture could not be opened');img.src=URL.createObjectURL(f.files[0])};
+  f.click()};
  const clean=v=>v.trim().toLowerCase(),valid=v=>/^[a-z0-9_]{3,20}$/.test(v);
  const choose=()=>{
   box.textContent='';
@@ -116,25 +127,31 @@ function emailChat(u){
    try{const d=await db.collection('nicks').doc(v).get();
     if(!d.exists)return alert('No user with this nickname');
     const f=d.data().uid;if(f===me)return alert('That is your own nickname');
-    const members=[me,f].sort();names[f]=v;
+    const members=[me,f].sort();
     await db.collection('chats').doc(members.join('|')).set({members},{merge:true});open(f);
    }catch(e){fail(e)}}));
-  box.append(h,find,rows,el('small','row','Your nickname: '+myNick),add);
+  const myAv=el('div','av'),mineRow=el('div','item');mineRow.onclick=setPhoto;
+  mineRow.append(myAv,el('small','','Your nickname: '+myNick+' · tap to set your photo'));nick(me,(n,p)=>face(myAv,myNick,p));
+  box.append(h,find,rows,mineRow,add);
   const filter=()=>[...rows.children].forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q.value.trim().toLowerCase())?'':'none');
   q.oninput=filter;
   live.push(db.collection('chats').where('members','array-contains',me).onSnapshot(s=>{
    rows.textContent='';
    s.docs.map(d=>d.data()).sort((x,y)=>(y.at||0)-(x.at||0)).forEach(c=>{
     const f=c.members.find(m=>m!==me),r=el('div','item'),av=el('div','av'),info=el('div','info'),title=el('b');
-    nick(f,n=>{title.textContent=n;av.textContent=n[0];filter()});
-    info.append(title,el('small','',c.last||''));r.append(av,info,el('small','',c.at?time(c.at):''));r.onclick=()=>open(f);rows.append(r)});
+    nick(f,(n,p)=>{title.textContent=n;face(av,n,p);filter()});
+    const last=el('small');
+    if(c.lastFrom===me&&c.last)last.append(el('span',((c.seen||{})[f]||0)>=c.at?'seen':'','✓✓ '));
+    last.append(document.createTextNode(c.last||''));info.append(title,last);r.append(av,info,el('small','',c.at?when(c.at):''));r.onclick=()=>open(f);rows.append(r)});
   },fail));
  };
  const open=f=>{
   stopLive();box.textContent='';
   const chat=db.collection('chats').doc([me,f].sort().join('|')),msgs=chat.collection('messages');
   let all=[],theirSeen=0,mySeen=0,editing=null;
-  const h=el('div','bar'),av=el('div','av'),title=el('b');nick(f,n=>{title.textContent=n;av.textContent=n[0]});
+  const h=el('div','bar'),av=el('div','av'),title=el('b');const header=()=>nick(f,(n,p)=>{title.textContent=n;face(av,n,p)});header();
+  title.onclick=()=>nick(f,(n,p,real)=>{const v=prompt('Save name for @'+real+' (empty = use nickname)',n);if(v===null)return;
+   const all=saved();if(v.trim())all[f]=v.trim().slice(0,30);else delete all[f];store('st-names-'+me,JSON.stringify(all));header()});
   const q=field('','Search in chat');let onlyStar=false;
   const find=el('div','row');find.style.display='none';
   const starred=button('','☆ Starred',()=>{onlyStar=!onlyStar;starred.textContent=onlyStar?'★ All':'☆ Starred';draw()});find.append(q,starred);
@@ -143,7 +160,7 @@ function emailChat(u){
   sheet.style.display=emo.style.display='none';
   '😀 😂 🤣 😊 😍 😘 😎 🤔 😢 😭 😡 🙏 👍 👎 👏 🔥 ❤️ 💔 🎉 ✅'.split(' ').forEach(x=>emo.append(button('',x,()=>t.value+=x)));
   const stars=()=>JSON.parse(store('st-stars-'+me)||'[]');
-  const preview=()=>{const l=all[all.length-1];return chat.update({last:l?l.text.slice(0,60):'',at:l?l.ts:Date.now()})};
+  const preview=()=>{const l=all[all.length-1];return chat.update({last:l?l.text.slice(0,60):'',at:l?l.ts:Date.now(),lastFrom:l?l.from:me})};
   let reply=null,pin=null;const pinBar=el('div','strip'),replyBar=el('div','strip');pinBar.style.display=replyBar.style.display='none';
   const strip=(bar,text,done)=>{bar.textContent='';bar.style.display=text?'flex':'none';if(text)bar.append(el('span','',text),button('','✖',done))};
   const setReply=m=>{reply=m?{text:m.text.slice(0,100)}:null;strip(replyBar,m&&'↩ '+reply.text,()=>setReply(null))};
@@ -154,7 +171,7 @@ function emailChat(u){
    try{const found=await db.collection('chats').where('members','array-contains',me).get();
     sheet.textContent='';sheet.style.display='flex';const menu=el('div','menu');menu.append(el('div','row','Forward to'));
     found.docs.map(d=>d.data()).forEach(c=>{const id=c.members.find(x=>x!==me),b=button('','',()=>{close();const ts=Date.now(),to=db.collection('chats').doc(c.members.join('|'));
-      to.collection('messages').add({from:me,text:m.text,ts,forwarded:true}).then(()=>to.update({last:m.text.slice(0,60),at:ts})).catch(fail)});
+      to.collection('messages').add({from:me,text:m.text,ts,forwarded:true}).then(()=>to.update({last:m.text.slice(0,60),at:ts,lastFrom:me})).catch(fail)});
      nick(id,n=>b.textContent=n);menu.append(b)});
     sheet.append(menu);
    }catch(e){fail(e)}};
@@ -196,7 +213,7 @@ function emailChat(u){
   const send=()=>{const text=t.value.trim();if(!text)return;t.value='';emo.style.display='none';
    if(editing){const id=editing;editing=null;const isLast=all.length&&all[all.length-1].id===id;
     msgs.doc(id).update({text,edited:true}).catch(fail);if(isLast)chat.update({last:text.slice(0,60)}).catch(fail);return}
-   const ts=Date.now(),extra=reply?{reply}:{};setReply(null);msgs.add({from:me,text,ts,...extra}).catch(fail);chat.update({last:text.slice(0,60),at:ts}).catch(fail)};
+   const ts=Date.now(),extra=reply?{reply}:{};setReply(null);msgs.add({from:me,text,ts,...extra}).catch(fail);chat.update({last:text.slice(0,60),at:ts,lastFrom:me}).catch(fail)};
   t.onkeydown=e=>{if(e.key==='Enter')send()};
   foot.append(button('','😊',()=>emo.style.display=emo.style.display==='none'?'flex':'none'),t,button('go','➤',send));
   box.append(h,find,pinBar,ms,sheet,emo,replyBar,foot);
