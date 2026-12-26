@@ -36,5 +36,5 @@ addEventListener('DOMContentLoaded',()=>{
  const out=document.createElement('button');out.textContent='Logout';out.className='go';
  out.onclick=()=>a.signOut().then(()=>location.reload());
  document.querySelector('#start .card').appendChild(out);
- a.onAuthStateChanged(u=>{o.style.display=u?'none':'flex';say('')});
+ a.onAuthStateChanged(u=>{o.style.display=u?'none':'block';say('')});
 });
